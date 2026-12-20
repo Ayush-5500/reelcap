@@ -1,0 +1,208 @@
+package app.reelcap;
+
+import android.app.*;
+import android.app.usage.UsageEvents;
+import android.app.usage.UsageStatsManager;
+import android.content.*;
+import android.content.pm.ServiceInfo;
+import android.graphics.PixelFormat;
+import android.media.AudioManager;
+import android.os.*;
+import android.view.*;
+import android.media.session.MediaController;
+import android.media.session.MediaSessionManager;
+import android.media.MediaMetadata;
+import android.media.session.PlaybackState;
+import java.util.List;
+
+/** Runs all the time. Every 3 s (every 1 s while a video plays): which app is on screen? If Instagram or YouTube is open, the phone is unlocked
+ *  and a video is playing (media sound active), it is watching time. Shows the timer as a notification (asked to be promoted to the system pill on Android 16+) only then,
+ *  and covers the app with the break screen when a break is due or the hour is used up.
+ *  Uses Usage access + Display over other apps, not Accessibility (blocked by Advanced Protection). */
+public class WatchService extends Service {
+  static final String IG = "com.instagram.android", YT = "com.google.android.youtube", CH = "timer", CH_ON = "service";
+  static final int NID = 7, NID_ON = 8;
+  static final long TICK = 3000;
+  // Reels/Shorts are always short; anything clearly longer is a long-form video, which the user doesn't want
+  // counted. Needs the optional "Notification access" permission (MediaListener) to read the playing length.
+  static final long LONG_FORM_MS = 200_000;
+  long nextTick = TICK;
+
+  final Handler h = new Handler(Looper.getMainLooper());
+  String fg;                // package on screen, from usage events
+  long lastQuery, lastTick, lastSound, lastActive;
+  boolean cleared;          // the user hid or swiped the timer away; stay quiet until they leave the app and come back
+  View cover;               // the break / hour-limit screen while shown
+  boolean coverIsBreak;
+  long coverShownAt;
+
+  /** The system's on/off switch for the "ReelCap is on" notice. */
+  static Intent hideNotice(Context c) {
+    return new Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, c.getPackageName()).putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, CH_ON);
+  }
+  static void start(Context c) {
+    try { c.startForegroundService(new Intent(c, WatchService.class)); } catch (RuntimeException ignored) { }
+  }
+
+  @Override public void onCreate() {
+    super.onCreate();
+    NotificationChannel ch = new NotificationChannel(CH, "Watching timer", NotificationManager.IMPORTANCE_DEFAULT);
+    ch.setSound(null, null);
+    ch.enableVibration(false);
+    NotificationManager nm = getSystemService(NotificationManager.class);
+    nm.createNotificationChannel(ch);
+    // Android demands a notice for anything that keeps running. It is posted once and never again;
+    // tapping it opens its own off switch, which hides it for good while the timer keeps running.
+    PendingIntent hide = PendingIntent.getActivity(this, 2, hideNotice(this), PendingIntent.FLAG_IMMUTABLE);
+    NotificationChannel on = new NotificationChannel(CH_ON, "ReelCap is on", NotificationManager.IMPORTANCE_MIN);
+    on.setShowBadge(false);
+    nm.createNotificationChannel(on);
+    Notification first = new Notification.Builder(this, CH_ON).setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+        .setContentTitle("ReelCap is on").setContentText("Tap, then switch it off to hide this for good.")
+        .setShowWhen(false).setContentIntent(hide).setGroup(CH_ON).build();
+    if (Build.VERSION.SDK_INT >= 34) startForeground(NID_ON, first, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+    else startForeground(NID_ON, first);
+    h.post(loop);
+  }
+  @Override public int onStartCommand(Intent i, int f, int id) {
+    if (i != null && "cleared".equals(i.getAction())) {
+      cleared = true;
+      getSystemService(NotificationManager.class).cancel(NID);
+    }
+    return START_STICKY;
+  }
+  @Override public IBinder onBind(Intent i) { return null; }
+  @Override public void onDestroy() { h.removeCallbacks(loop); hideCover(); super.onDestroy(); }
+
+  final Runnable loop = new Runnable() { public void run() {
+    try { poll(); } catch (RuntimeException e) { /* never let one bad poll stop the timer */ }
+    h.postDelayed(this, nextTick);
+  }};
+
+  void poll() {
+    Store s = Core.store(this);
+    Store.Now n = Core.now(this);
+    long now = SystemClock.elapsedRealtime(), dt = lastTick == 0 ? 0 : now - lastTick;
+    lastTick = now;
+    if (Core.usageOn(this)) readForeground();
+    boolean screenOn = getSystemService(PowerManager.class).isInteractive()
+        && !getSystemService(KeyguardManager.class).isKeyguardLocked();
+    boolean inApp = screenOn && (IG.equals(fg) || YT.equals(fg));
+    // A video is "playing" if any media sound played in the last 6 s (bridges the gap while swiping to the next reel).
+    // shortcut: can't tell WHICH app makes the sound without Accessibility, so Spotify in the background also counts.
+    if (getSystemService(AudioManager.class).isMusicActive()) lastSound = now;
+    boolean playing = lastSound != 0 && now - lastSound < 6000;
+    boolean watching = inApp && playing && !longFormPlaying() && cover == null && !s.blocked(n);
+    if (watching) s.watch(n, dt);
+    // While watching, wake just after the counter's next whole second, so it never skips or lags.
+    nextTick = watching ? 1020 - s.runMs(n) % 1000 : TICK;
+
+    boolean block = inApp && s.blocked(n);
+    if (block && (cover == null || coverIsBreak != s.breakDue(n))) showCover(s.breakDue(n));
+    else if (!block && cover != null) hideCover();
+
+    if (watching || block && cover == null) lastActive = now;
+    if (!inApp) cleared = false;
+    NotificationManager nm = getSystemService(NotificationManager.class);
+    boolean show = inApp && cover == null && !cleared && lastActive != 0 && now - lastActive < 10_000;
+    if (show) nm.notify(NID, note(watching, s, n));
+    else nm.cancel(NID);
+  }
+
+  /** Follow resume/pause events to know which app is in front. */
+  void readForeground() {
+    long end = System.currentTimeMillis(), begin = lastQuery == 0 ? end - 30 * Store.MIN : lastQuery - 2000;
+    UsageEvents ev = getSystemService(UsageStatsManager.class).queryEvents(begin, end);
+    UsageEvents.Event e = new UsageEvents.Event();
+    while (ev.hasNextEvent()) {
+      ev.getNextEvent(e);
+      if (e.getEventType() == UsageEvents.Event.ACTIVITY_RESUMED) fg = e.getPackageName();
+      else if (e.getEventType() == UsageEvents.Event.ACTIVITY_PAUSED && e.getPackageName().equals(fg)) fg = null;
+    }
+    lastQuery = end;
+  }
+
+  /** True if a known long video (not a Reel/Short) is the one currently playing. Fails open (assumes a Reel)
+   *  when the permission isn't granted or the app doesn't report a length. */
+  boolean longFormPlaying() {
+    if (!Core.mediaOn(this)) return false;
+    try {
+      List<MediaController> ms = getSystemService(MediaSessionManager.class)
+          .getActiveSessions(new ComponentName(this, MediaListener.class));
+      for (MediaController c : ms) {
+        if (!IG.equals(c.getPackageName()) && !YT.equals(c.getPackageName())) continue;
+        PlaybackState st = c.getPlaybackState();
+        if (st == null || st.getState() != PlaybackState.STATE_PLAYING) continue;
+        MediaMetadata md = c.getMetadata();
+        if (md != null && md.getLong(MediaMetadata.METADATA_KEY_DURATION) > LONG_FORM_MS) return true;
+      }
+    } catch (SecurityException ignored) { }   // listener not actually bound yet
+    return false;
+  }
+
+  PendingIntent open() { return PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE); }
+
+  /** The timer notification. While watching, asks Android 16+ to show it as a Live Update (the system pill). */
+  Notification note(boolean watching, Store s, Store.Now n) {
+    long run = s.runMs(n), hour = s.hourMs(n);
+    String title = s.hourFull(n) ? "Hourly limit reached"
+        : s.breakDue(n) ? "Break due"
+        : run > 0 && !watching ? "Paused · " + Core.mmss(run) + " of " + s.breakMin() + ":00"
+        : run > 0 ? Core.mmss(run) + " watched · break at " + s.breakMin() + ":00"
+        : "Not watching";
+    String text = hour / Store.MIN + " of " + s.capMin() + " min this hour" + (Core.usageOn(this) ? "" : " · needs Usage access");
+    PendingIntent gone = PendingIntent.getService(this, 1, new Intent(this, WatchService.class).setAction("cleared"), PendingIntent.FLAG_IMMUTABLE);
+    Notification.Builder b = new Notification.Builder(this, CH)
+        .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+        .setContentTitle(title).setContentText(text)
+        .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
+        .setContentIntent(open()).setDeleteIntent(gone).setGroup(CH)   // own group, or Android bundles it with the other notice
+        .addAction(new Notification.Action.Builder(null, "Hide", gone).build())
+        .setProgress((int) (s.breakMin() * 60), (int) Math.min(run / 1000, s.breakMin() * 60L), false);
+    if (Build.VERSION.SDK_INT >= 36) {
+      Bundle x = new Bundle();
+      x.putBoolean("android.requestPromotedOngoing", watching);   // Notification.EXTRA_REQUEST_PROMOTED_ONGOING (Live Update)
+      b.addExtras(x);
+      if (watching) b.setShortCriticalText(Core.mmss(run));
+    }
+    return b.build();
+  }
+
+  // ---------- the cover screen ----------
+  void showCover(boolean isBreak) {
+    hideCover();
+    if (!Core.overlayOn(this)) return;   // can't cover without "Display over other apps"; the notification still says it's due
+    Context c = new ContextThemeWrapper(this, android.R.style.Theme_Material_NoActionBar);
+    View v = isBreak
+        ? BreakScreen.breakView(c, (summary, questions) -> {
+            Core.store(this).breakDone(Core.now(this), summary, SystemClock.elapsedRealtime() - coverShownAt, questions);
+            hideCover();
+          }, this::goHome)
+        : BreakScreen.hourView(c, Core.store(this).hourWaitMs(Core.now(this)), this::goHome);
+    WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+        WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.OPAQUE);
+    lp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
+    try {
+      getSystemService(WindowManager.class).addView(v, lp);
+      cover = v; coverIsBreak = isBreak; coverShownAt = SystemClock.elapsedRealtime();
+    } catch (RuntimeException e) { cover = null; }
+  }
+  void hideCover() {
+    if (cover == null) return;
+    try { getSystemService(WindowManager.class).removeView(cover); } catch (RuntimeException ignored) { }
+    cover = null;
+  }
+  void goHome() {
+    hideCover();
+    try { startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+    catch (RuntimeException ignored) { }
+  }
+
+  /** Restarts the timer after a reboot or an app update. */
+  public static class Boot extends BroadcastReceiver {
+    @Override public void onReceive(Context c, Intent i) { start(c); }
+  }
+}
