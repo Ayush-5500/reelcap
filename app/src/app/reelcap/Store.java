@@ -98,11 +98,11 @@ public final class Store {
 
   // ---------- breaks ----------
   /** The break was done: record it in history and start a fresh run. */
-  public synchronized void breakDone(Now n, String summary, long taskMs, int questions) {
-    Entry e = new Entry(n.wall, runMs, taskMs, questions, summary);
+  public synchronized void breakDone(Now n, long taskMs, int questions) {
+    Entry e = new Entry(n.wall, runMs, taskMs, questions, "");
     history.add(e);
     try (Writer w = new OutputStreamWriter(new FileOutputStream(histFile, true), StandardCharsets.UTF_8)) {
-      w.write(e.wall + "\t" + e.watchedMs + "\t" + e.taskMs + "\t" + e.questions + "\t" + esc(summary) + "\n");
+      w.write(e.wall + "\t" + e.watchedMs + "\t" + e.taskMs + "\t" + e.questions + "\t" + esc(e.summary) + "\n");
     } catch (IOException ignored) { }
     runMs = 0; due = false;
     save(n);

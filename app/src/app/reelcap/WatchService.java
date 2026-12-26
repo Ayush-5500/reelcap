@@ -93,12 +93,15 @@ public class WatchService extends Service {
     // shortcut: can't tell WHICH app makes the sound without Accessibility, so Spotify in the background also counts.
     if (getSystemService(AudioManager.class).isMusicActive()) lastSound = now;
     boolean playing = lastSound != 0 && now - lastSound < 6000;
-    boolean watching = inApp && playing && !longFormPlaying() && cover == null && !s.blocked(n);
+    boolean longForm = longFormPlaying();
+    boolean watching = inApp && playing && !longForm && cover == null && !s.blocked(n);
     if (watching) s.watch(n, dt);
     // While watching, wake just after the counter's next whole second, so it never skips or lags.
     nextTick = watching ? 1020 - s.runMs(n) % 1000 : TICK;
 
-    boolean block = inApp && s.blocked(n);
+    // Block only actual Reels/Shorts watching, not just being in the app: a long video (see longFormPlaying)
+    // or a static story/post/profile page (nothing playing) never trips the limit, so it shouldn't be blocked by it.
+    boolean block = inApp && playing && !longForm && s.blocked(n);
     if (block && (cover == null || coverIsBreak != s.breakDue(n))) showCover(s.breakDue(n));
     else if (!block && cover != null) hideCover();
 
@@ -175,8 +178,8 @@ public class WatchService extends Service {
     if (!Core.overlayOn(this)) return;   // can't cover without "Display over other apps"; the notification still says it's due
     Context c = new ContextThemeWrapper(this, android.R.style.Theme_Material_NoActionBar);
     View v = isBreak
-        ? BreakScreen.breakView(c, (summary, questions) -> {
-            Core.store(this).breakDone(Core.now(this), summary, SystemClock.elapsedRealtime() - coverShownAt, questions);
+        ? BreakScreen.breakView(c, questions -> {
+            Core.store(this).breakDone(Core.now(this), SystemClock.elapsedRealtime() - coverShownAt, questions);
             hideCover();
           }, this::goHome)
         : BreakScreen.hourView(c, Core.store(this).hourWaitMs(Core.now(this)), this::goHome);

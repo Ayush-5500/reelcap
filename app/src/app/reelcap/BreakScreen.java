@@ -5,33 +5,33 @@ import android.text.*;
 import android.view.*;
 import android.widget.*;
 import java.util.Random;
-import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 /** The full-screen covers the watcher puts over Instagram / YouTube. */
 final class BreakScreen {
-  static final int MIN_WORDS = 15, QUESTIONS = 5;
+  static final int MATH_QUESTIONS = 5, WORD_QUESTIONS = 3, QUESTIONS = MATH_QUESTIONS + WORD_QUESTIONS;
+  static final String[][] WORDS = {
+      {"orange", "A citrus fruit, also a color"}, {"window", "You look through it to see outside"},
+      {"pencil", "You write or draw with it"}, {"garden", "Where you grow plants"},
+      {"bottle", "Holds water or juice"}, {"hammer", "A tool for hitting nails"},
+      {"jacket", "You wear it when it's cold"}, {"purple", "A color, mix of red and blue"},
+      {"rocket", "Flies up into space"}, {"candle", "You light it for light, or on a cake"},
+      {"bridge", "Crosses a river or road"}, {"monkey", "A climbing animal that loves bananas"},
+      {"pillow", "You rest your head on it"}, {"guitar", "A musical instrument with strings"},
+      {"basket", "You carry fruits or clothes in it"}, {"ladder", "You climb it to reach high places"},
+      {"sunset", "The sky turns orange at the end of the day"}, {"forest", "Full of trees"},
+  };
 
-  /** Break: write what you watched (15+ words), answer 5 very easy sums, then continue. */
-  static View breakView(Context c, BiConsumer<String, Integer> done, Runnable home) {
+  /** Break: 5 quick sums + 3 unscramble-the-word puzzles (with a hint), in random order, then continue.
+   *  No open-ended typing, so it can't be bypassed by mashing random letters. */
+  static View breakView(Context c, Consumer<Integer> done, Runnable home) {
     LinearLayout root = column(c);
     Random rnd = new Random();
     root.addView(Ui.label(c, "Break · " + Core.store(c).breakMin() + " min watched"));
     TextView title = Ui.text(c, "Time for a short break.", 32, Ui.NUM, Ui.TEXT);
     root.addView(title, Ui.lp(-1, -2, Ui.dp(c, 6)));
 
-    // 1. summary
-    root.addView(Ui.label(c, "1  What did you watch?"), Ui.lp(-1, -2, Ui.dp(c, 30)));
-    EditText sum = field(c);
-    sum.setHint("A few lines about the videos you just watched");
-    sum.setMinLines(4);
-    sum.setGravity(Gravity.TOP);
-    sum.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-    root.addView(sum, Ui.lp(-1, -2, Ui.dp(c, 10)));
-    TextView words = Ui.text(c, "0 / " + MIN_WORDS + " words", 13, Ui.MED, Ui.MUTED);
-    root.addView(words, Ui.lp(-1, -2, Ui.dp(c, 6)));
-
-    // 2. maths
-    root.addView(Ui.label(c, "2  Quick maths"), Ui.lp(-1, -2, Ui.dp(c, 30)));
+    root.addView(Ui.label(c, "Quick questions"), Ui.lp(-1, -2, Ui.dp(c, 30)));
     TextView q = Ui.text(c, "", 44, Ui.NUM, Ui.TEXT);
     root.addView(q, Ui.lp(-1, -2, Ui.dp(c, 4)));
     TextView qn = Ui.text(c, "", 13, Ui.MED, Ui.MUTED);
@@ -39,7 +39,7 @@ final class BreakScreen {
     LinearLayout row = new LinearLayout(c);
     row.setGravity(Gravity.CENTER_VERTICAL);
     EditText ans = field(c);
-    ans.setInputType(InputType.TYPE_CLASS_NUMBER);
+    ans.setInputType(InputType.TYPE_CLASS_TEXT);
     ans.setTextSize(24); ans.setTypeface(Ui.NUM);
     ans.setHint("Answer");
     row.addView(ans, new LinearLayout.LayoutParams(0, -2, 1));
@@ -48,6 +48,8 @@ final class BreakScreen {
     cl.leftMargin = Ui.dp(c, 12);
     row.addView(check, cl);
     root.addView(row, Ui.lp(-1, -2, Ui.dp(c, 10)));
+    TextView hint = Ui.text(c, "", 13, Ui.BODY, Ui.MUTED);
+    root.addView(hint, Ui.lp(-1, -2, Ui.dp(c, 6)));
 
     TextView go = Ui.pill(c, "Continue watching", Ui.GREEN, true);
     root.addView(go, Ui.lp(-1, -2, Ui.dp(c, 34)));
@@ -57,40 +59,48 @@ final class BreakScreen {
     leave.setOnClickListener(v -> home.run());
     root.addView(leave);
 
-    int[] st = new int[3];   // solved, answer, words
+    boolean[] seq = new boolean[QUESTIONS];   // true = word-unscramble; exactly WORD_QUESTIONS of them, shuffled
+    for (int i = QUESTIONS - WORD_QUESTIONS; i < QUESTIONS; i++) seq[i] = true;
+    for (int i = seq.length - 1; i > 0; i--) { int j = rnd.nextInt(i + 1); boolean t = seq[i]; seq[i] = seq[j]; seq[j] = t; }
+
+    int[] solved = new int[1];
+    String[] target = new String[1];
     Runnable update = () -> {
-      boolean ready = st[2] >= MIN_WORDS && st[0] >= QUESTIONS;
+      boolean ready = solved[0] >= QUESTIONS;
       go.setEnabled(ready);
       go.animate().alpha(ready ? 1 : 0.3f).setDuration(200).start();
     };
     Runnable next = () -> {
-      if (st[0] >= QUESTIONS) { q.setText("All done ✓"); q.setTextColor(Ui.GREEN); qn.setText(""); row.setVisibility(View.GONE); update.run(); return; }
-      int a, b; String s;
-      switch (rnd.nextInt(3)) {
-        case 0: a = 10 + rnd.nextInt(50); b = 10 + rnd.nextInt(40); s = a + " + " + b; st[1] = a + b; break;
-        case 1: a = 30 + rnd.nextInt(60); b = 10 + rnd.nextInt(a - 19); s = a + " − " + b; st[1] = a - b; break;
-        default: a = 2 + rnd.nextInt(8); b = 2 + rnd.nextInt(9); s = a + " × " + b; st[1] = a * b;
+      if (solved[0] >= QUESTIONS) { q.setText("All done ✓"); q.setTextColor(Ui.GREEN); qn.setText(""); hint.setText(""); row.setVisibility(View.GONE); update.run(); return; }
+      if (!seq[solved[0]]) {
+        int a, b; String s;
+        switch (rnd.nextInt(3)) {
+          case 0: a = 10 + rnd.nextInt(50); b = 10 + rnd.nextInt(40); s = a + " + " + b; target[0] = String.valueOf(a + b); break;
+          case 1: a = 30 + rnd.nextInt(60); b = 10 + rnd.nextInt(a - 19); s = a + " − " + b; target[0] = String.valueOf(a - b); break;
+          default: a = 2 + rnd.nextInt(8); b = 2 + rnd.nextInt(9); s = a + " × " + b; target[0] = String.valueOf(a * b);
+        }
+        q.setTextSize(44);
+        q.setText(s + " = ?");
+        hint.setText("");
+      } else {
+        String[] wh = WORDS[rnd.nextInt(WORDS.length)];
+        String word = wh[0];
+        target[0] = word;
+        char[] ch = word.toCharArray();
+        do { for (int i = ch.length - 1; i > 0; i--) { int j = rnd.nextInt(i + 1); char t = ch[i]; ch[i] = ch[j]; ch[j] = t; } }
+        while (new String(ch).equals(word));
+        q.setTextSize(30);
+        q.setText("Unscramble: " + new String(ch).toUpperCase());
+        hint.setText("Hint: " + wh[1]);
       }
-      q.setText(s + " = ?");
-      qn.setText("Question " + (st[0] + 1) + " of " + QUESTIONS);
+      qn.setText("Question " + (solved[0] + 1) + " of " + QUESTIONS);
       update.run();
     };
     check.setOnClickListener(v -> {
-      if (ans.getText().toString().trim().equals(String.valueOf(st[1]))) { st[0]++; ans.setText(""); next.run(); }
+      if (ans.getText().toString().trim().equalsIgnoreCase(target[0])) { solved[0]++; ans.setText(""); next.run(); }
       else { ans.setText(""); Ui.shake(ans); }
     });
-    sum.addTextChangedListener(new TextWatcher() {
-      public void beforeTextChanged(CharSequence s, int a, int b, int d) {}
-      public void onTextChanged(CharSequence s, int a, int b, int d) {}
-      public void afterTextChanged(Editable s) {
-        String t = s.toString().trim();
-        st[2] = t.isEmpty() ? 0 : t.split("\\s+").length;
-        words.setText(Math.min(st[2], MIN_WORDS) + " / " + MIN_WORDS + " words" + (st[2] >= MIN_WORDS ? "  ✓" : ""));
-        words.setTextColor(st[2] >= MIN_WORDS ? Ui.GREEN : Ui.MUTED);
-        update.run();
-      }
-    });
-    go.setOnClickListener(v -> { if (go.isEnabled()) done.accept(sum.getText().toString().trim(), QUESTIONS); });
+    go.setOnClickListener(v -> { if (go.isEnabled()) done.accept(QUESTIONS); });
     next.run();
     View v = wrap(c, root, home);
     go.postDelayed(update, 700);   // re-dim after the entrance animation, which fades everything to full
@@ -102,7 +112,10 @@ final class BreakScreen {
     LinearLayout root = column(c);
     root.addView(Ui.label(c, "Hourly limit"));
     root.addView(Ui.text(c, Core.store(c).capMin() + " minutes this hour.", 32, Ui.NUM, Ui.TEXT), Ui.lp(-1, -2, Ui.dp(c, 6)));
-    root.addView(Ui.text(c, "You can watch again at " + Core.clock(System.currentTimeMillis() + waitMs) + ".", 18, Ui.BODY, Ui.MUTED),
+    // Round UP to the next whole minute: the plain clock format drops seconds, so showing the exact target
+    // could land in the current minute and look like "you can watch again" when you still can't, yet.
+    long target = (System.currentTimeMillis() + waitMs) / 60_000 * 60_000 + 60_000;
+    root.addView(Ui.text(c, "You can watch again at " + Core.clock(target) + ".", 18, Ui.BODY, Ui.MUTED),
         Ui.lp(-1, -2, Ui.dp(c, 14)));
     TextView go = Ui.pill(c, "Go home", Ui.TEXT, true);
     go.setOnClickListener(v -> home.run());

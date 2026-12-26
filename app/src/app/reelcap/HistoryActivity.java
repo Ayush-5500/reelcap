@@ -22,7 +22,7 @@ public class HistoryActivity extends Activity {
     for (Store.Entry e : s.history()) byDay.computeIfAbsent(Store.day(e.wall), k -> new ArrayList<>()).add(0, e);   // newest first
 
     if (byDay.isEmpty()) {
-      root.addView(Ui.text(this, "Nothing yet. Each break and the summary you write will show up here, day by day.", 15, Ui.BODY, Ui.MUTED),
+      root.addView(Ui.text(this, "Nothing yet. Each break will show up here, day by day.", 15, Ui.BODY, Ui.MUTED),
           Ui.lp(-1, -2, dp(32)));
       return;
     }
@@ -79,9 +79,11 @@ public class HistoryActivity extends Activity {
       more.addView(top, Ui.lp(-1, -2, dp(16)));
       more.addView(Ui.text(this, "After " + Math.round(e.watchedMs / (double) Store.MIN) + " min of watching · " + e.questions + " sums",
           13, Ui.BODY, Ui.MUTED), Ui.lp(-1, -2, dp(2)));
-      TextView body = Ui.text(this, e.summary, 15, Ui.BODY, Ui.TEXT);
-      body.setLineSpacing(0, 1.2f);
-      more.addView(body, Ui.lp(-1, -2, dp(8)));
+      if (!e.summary.isEmpty()) {   // older entries (before the summary box was removed) still show what they wrote
+        TextView body = Ui.text(this, e.summary, 15, Ui.BODY, Ui.TEXT);
+        body.setLineSpacing(0, 1.2f);
+        more.addView(body, Ui.lp(-1, -2, dp(8)));
+      }
     }
   }
 

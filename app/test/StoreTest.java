@@ -29,21 +29,21 @@ public class StoreTest {
     check(s.breakDue(at(t, 2 * Store.MIN)), "2 min away: still due");
     check(!s.breakDue(at(t, 5 * Store.MIN)) && s.runMs(at(t, 5 * Store.MIN)) == 0, "5 min away: fresh start");
 
-    s.breakDone(t, "a cat video\nand a recipe", 95_000, 5);
+    s.breakDone(t, 95_000, 5);
     check(!s.breakDue(t) && s.runMs(t) == 0, "break done: fresh run");
     check(s.hourMs(t) == 10 * Store.MIN, "hour total kept after the break");
 
     // hourly cap: 45 min in an hour, breaks in between
-    for (int i = 0; i < 3; i++) { t = watch(s, t, 10 * Store.MIN); s.breakDone(t, "x", 1, 5); }
+    for (int i = 0; i < 3; i++) { t = watch(s, t, 10 * Store.MIN); s.breakDone(t, 1, 5); }
     t = watch(s, t, 5 * Store.MIN);
     check(s.hourMs(t) == 45 * Store.MIN && s.hourFull(t) && s.blocked(t), "45 min this hour: blocked");
     long w = s.hourWaitMs(t);
     check(w > 0 && !s.hourFull(at(t, w)) && s.hourFull(at(t, Math.max(0, w - 15 * Store.SEC))), "wait time is when it frees up");
 
-    // restart keeps everything, including history with newlines
+    // restart keeps everything
     Store s2 = new Store(f, key);
     check(s2.hourMs(t) >= 44 * Store.MIN, "hour total survives restart (save every 30 s)");
-    check(s2.history().size() == 4 && s2.history().get(0).summary.equals("a cat video\nand a recipe"), "history survives restart");
+    check(s2.history().size() == 4, "history survives restart");
     check(s2.daily().get(Store.day(t0.wall)) != null, "daily total recorded");
 
     // settings: cap never above 45; loosening needs a code, tightening doesn't
