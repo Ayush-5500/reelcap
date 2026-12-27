@@ -26,7 +26,11 @@ public class WatchService extends Service {
   // Reels/Shorts are always short; anything clearly longer is a long-form video, which the user doesn't want
   // counted. Needs the optional "Notification access" permission (MediaListener) to read the playing length.
   static final long LONG_FORM_MS = 200_000;
-  long nextTick = TICK;
+  // An ad, buffering or a quiet gap hides the long video's length for a moment: keep treating it as long this long.
+  // shortcut: a Short opened right after a long video is free for up to this time; replace once the ReelCap log shows how ads look.
+  static final long LONG_HOLD_MS = 60_000;
+  long nextTick = TICK, lastLong;
+  String longApp, lastSeen = "";
 
   final Handler h = new Handler(Looper.getMainLooper());
   String fg;                // package on screen, from usage events
@@ -93,7 +97,8 @@ public class WatchService extends Service {
     // shortcut: can't tell WHICH app makes the sound without Accessibility, so Spotify in the background also counts.
     if (getSystemService(AudioManager.class).isMusicActive()) lastSound = now;
     boolean playing = lastSound != 0 && now - lastSound < 6000;
-    boolean longForm = longFormPlaying();
+    if (inApp && longFormPlaying()) { lastLong = now; longApp = fg; }
+    boolean longForm = lastLong != 0 && now - lastLong < LONG_HOLD_MS && fg != null && fg.equals(longApp);
     boolean watching = inApp && playing && !longForm && cover == null && !s.blocked(n);
     if (watching) s.watch(n, dt);
     // While watching, wake just after the counter's next whole second, so it never skips or lags.
@@ -129,19 +134,29 @@ public class WatchService extends Service {
   /** True if a known long video (not a Reel/Short) is the one currently playing. Fails open (assumes a Reel)
    *  when the permission isn't granted or the app doesn't report a length. */
   boolean longFormPlaying() {
-    if (!Core.mediaOn(this)) return false;
+    if (!Core.mediaOn(this)) { seen("no notification access"); return false; }
+    boolean isLong = false;
+    StringBuilder log = new StringBuilder();
     try {
       List<MediaController> ms = getSystemService(MediaSessionManager.class)
           .getActiveSessions(new ComponentName(this, MediaListener.class));
       for (MediaController c : ms) {
-        if (!IG.equals(c.getPackageName()) && !YT.equals(c.getPackageName())) continue;
+        if (!c.getPackageName().equals(fg)) continue;
         PlaybackState st = c.getPlaybackState();
-        if (st == null || st.getState() != PlaybackState.STATE_PLAYING) continue;
         MediaMetadata md = c.getMetadata();
-        if (md != null && md.getLong(MediaMetadata.METADATA_KEY_DURATION) > LONG_FORM_MS) return true;
+        long len = md == null ? -1 : md.getLong(MediaMetadata.METADATA_KEY_DURATION);
+        int state = st == null ? -1 : st.getState();
+        log.append(fg).append(" state=").append(state).append(" len=").append(len / 1000).append("s actions=").append(st == null ? 0 : st.getActions()).append("; ");
+        if ((state == PlaybackState.STATE_PLAYING || state == PlaybackState.STATE_BUFFERING) && len > LONG_FORM_MS) isLong = true;
       }
-    } catch (SecurityException ignored) { }   // listener not actually bound yet
-    return false;
+    } catch (SecurityException e) { log.append("listener not bound"); }
+    seen(log.length() == 0 ? fg + " no session" : log.toString());
+    return isLong;
+  }
+  /** Logs what the app reports about its video when that changes (lengths and states only, never titles): adb logcat -s ReelCap */
+  void seen(String what) {
+    if (!what.equals(lastSeen)) android.util.Log.i("ReelCap", what);
+    lastSeen = what;
   }
 
   PendingIntent open() { return PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE); }

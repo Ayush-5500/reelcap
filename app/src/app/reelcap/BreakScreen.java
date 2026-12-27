@@ -3,8 +3,9 @@ package app.reelcap;
 import android.content.Context;
 import android.text.*;
 import android.view.*;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
-import java.util.Random;
+import java.util.*;
 import java.util.function.Consumer;
 
 /** The full-screen covers the watcher puts over Instagram / YouTube. */
@@ -12,17 +13,17 @@ final class BreakScreen {
   static final int MATH_QUESTIONS = 5, WORD_QUESTIONS = 3, QUESTIONS = MATH_QUESTIONS + WORD_QUESTIONS;
   static final String[][] WORDS = {
       {"orange", "A citrus fruit, also a color"}, {"window", "You look through it to see outside"},
-      {"pencil", "You write or draw with it"}, {"garden", "Where you grow plants"},
+      {"pencil", "You write or draw with it"}, {"school", "Where children go to learn"},
       {"bottle", "Holds water or juice"}, {"hammer", "A tool for hitting nails"},
       {"jacket", "You wear it when it's cold"}, {"purple", "A color, mix of red and blue"},
       {"rocket", "Flies up into space"}, {"candle", "You light it for light, or on a cake"},
       {"bridge", "Crosses a river or road"}, {"monkey", "A climbing animal that loves bananas"},
       {"pillow", "You rest your head on it"}, {"guitar", "A musical instrument with strings"},
       {"basket", "You carry fruits or clothes in it"}, {"ladder", "You climb it to reach high places"},
-      {"sunset", "The sky turns orange at the end of the day"}, {"forest", "Full of trees"},
+      {"sunset", "The sky turns orange at the end of the day"}, {"flower", "It blooms on a plant and smells nice"},
   };
 
-  /** Break: 5 quick sums + 3 unscramble-the-word puzzles (with a hint), in random order, then continue.
+  /** Break: 5 quick sums (number keypad), then 3 slide-the-letters words with hints and unlimited tries, then continue.
    *  No open-ended typing, so it can't be bypassed by mashing random letters. */
   static View breakView(Context c, Consumer<Integer> done, Runnable home) {
     LinearLayout root = column(c);
@@ -39,7 +40,7 @@ final class BreakScreen {
     LinearLayout row = new LinearLayout(c);
     row.setGravity(Gravity.CENTER_VERTICAL);
     EditText ans = field(c);
-    ans.setInputType(InputType.TYPE_CLASS_TEXT);
+    ans.setInputType(InputType.TYPE_CLASS_NUMBER);
     ans.setTextSize(24); ans.setTypeface(Ui.NUM);
     ans.setHint("Answer");
     row.addView(ans, new LinearLayout.LayoutParams(0, -2, 1));
@@ -48,8 +49,17 @@ final class BreakScreen {
     cl.leftMargin = Ui.dp(c, 12);
     row.addView(check, cl);
     root.addView(row, Ui.lp(-1, -2, Ui.dp(c, 10)));
-    TextView hint = Ui.text(c, "", 13, Ui.BODY, Ui.MUTED);
-    root.addView(hint, Ui.lp(-1, -2, Ui.dp(c, 6)));
+
+    // Word puzzle: clue, letter ring, and a button that fills in the next letter. Shown after the sums.
+    LinearLayout puzzle = new LinearLayout(c);
+    puzzle.setOrientation(LinearLayout.VERTICAL);
+    puzzle.setGravity(Gravity.CENTER_HORIZONTAL);
+    puzzle.setVisibility(View.GONE);
+    TextView clue = Ui.text(c, "", 17, Ui.MED, Ui.TEXT);
+    puzzle.addView(clue, Ui.lp(-1, -2, Ui.dp(c, 10)));
+    TextView note = Ui.text(c, "", 13, Ui.BODY, Ui.MUTED);
+    puzzle.addView(note, Ui.lp(-1, -2, Ui.dp(c, 4)));
+    root.addView(puzzle);
 
     TextView go = Ui.pill(c, "Continue watching", Ui.GREEN, true);
     root.addView(go, Ui.lp(-1, -2, Ui.dp(c, 34)));
@@ -59,45 +69,61 @@ final class BreakScreen {
     leave.setOnClickListener(v -> home.run());
     root.addView(leave);
 
-    boolean[] seq = new boolean[QUESTIONS];   // true = word-unscramble; exactly WORD_QUESTIONS of them, shuffled
-    for (int i = QUESTIONS - WORD_QUESTIONS; i < QUESTIONS; i++) seq[i] = true;
-    for (int i = seq.length - 1; i > 0; i--) { int j = rnd.nextInt(i + 1); boolean t = seq[i]; seq[i] = seq[j]; seq[j] = t; }
-
-    int[] solved = new int[1];
+    List<String[]> words = new ArrayList<>(Arrays.asList(WORDS));
+    Collections.shuffle(words, rnd);
+    int[] solved = new int[1], shown = new int[1];   // shown = letters given away by the Hint button
     String[] target = new String[1];
     Runnable update = () -> {
       boolean ready = solved[0] >= QUESTIONS;
       go.setEnabled(ready);
       go.animate().alpha(ready ? 1 : 0.3f).setDuration(200).start();
     };
+    Wheel[] wheel = new Wheel[1];
+    TextView hint = Ui.pill(c, "Hint: show a letter", Ui.AMBER, false);
     Runnable next = () -> {
-      if (solved[0] >= QUESTIONS) { q.setText("All done ✓"); q.setTextColor(Ui.GREEN); qn.setText(""); hint.setText(""); row.setVisibility(View.GONE); update.run(); return; }
-      if (!seq[solved[0]]) {
+      if (solved[0] >= QUESTIONS) { q.setText("All done ✓"); q.setTextColor(Ui.GREEN); qn.setText(""); puzzle.setVisibility(View.GONE); update.run(); return; }
+      if (solved[0] < MATH_QUESTIONS) {
         int a, b; String s;
         switch (rnd.nextInt(3)) {
           case 0: a = 10 + rnd.nextInt(50); b = 10 + rnd.nextInt(40); s = a + " + " + b; target[0] = String.valueOf(a + b); break;
           case 1: a = 30 + rnd.nextInt(60); b = 10 + rnd.nextInt(a - 19); s = a + " − " + b; target[0] = String.valueOf(a - b); break;
           default: a = 2 + rnd.nextInt(8); b = 2 + rnd.nextInt(9); s = a + " × " + b; target[0] = String.valueOf(a * b);
         }
-        q.setTextSize(44);
         q.setText(s + " = ?");
-        hint.setText("");
       } else {
-        String[] wh = WORDS[rnd.nextInt(WORDS.length)];
-        String word = wh[0];
-        target[0] = word;
-        char[] ch = word.toCharArray();
-        do { for (int i = ch.length - 1; i > 0; i--) { int j = rnd.nextInt(i + 1); char t = ch[i]; ch[i] = ch[j]; ch[j] = t; } }
-        while (new String(ch).equals(word));
-        q.setTextSize(30);
-        q.setText("Unscramble: " + new String(ch).toUpperCase());
-        hint.setText("Hint: " + wh[1]);
+        if (solved[0] == MATH_QUESTIONS) {   // sums finished: swap the answer box and keypad for the letters
+          c.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(ans.getWindowToken(), 0);
+          title.setVisibility(View.GONE);
+          row.setVisibility(View.GONE);
+          puzzle.setVisibility(View.VISIBLE);
+        }
+        String[] wh = words.get(solved[0] - MATH_QUESTIONS);
+        target[0] = wh[0].toUpperCase(Locale.ROOT);
+        List<String> ch = Arrays.asList(target[0].split(""));
+        do Collections.shuffle(ch, rnd); while (String.join("", ch).equals(target[0]));
+        wheel[0].setLetters(String.join("", ch));
+        shown[0] = 0;
+        hint.setEnabled(true); hint.setAlpha(1);
+        q.setText(slots(target[0], 0));
+        clue.setText("Clue: " + wh[1]);
+        note.setText("Slide through the letters in order. Try as many times as you like.");
       }
       qn.setText("Question " + (solved[0] + 1) + " of " + QUESTIONS);
       update.run();
     };
+    wheel[0] = new Wheel(c, w -> q.setText(w.isEmpty() ? slots(target[0], shown[0]) : String.join(" ", w.split(""))), w -> {
+      if (w.equals(target[0])) { solved[0]++; next.run(); return; }
+      q.setText(slots(target[0], shown[0]));
+      if (w.length() > 1) { note.setText("Not that one. Try again, or tap Hint."); Ui.shake(q); }
+    });
+    puzzle.addView(wheel[0], Ui.lp(Ui.dp(c, 260), Ui.dp(c, 260), Ui.dp(c, 14)));
+    hint.setOnClickListener(v -> {
+      q.setText(slots(target[0], ++shown[0]));
+      if (shown[0] == target[0].length()) { hint.setEnabled(false); hint.setAlpha(0.3f); }
+    });
+    puzzle.addView(hint, Ui.lp(-2, -2, Ui.dp(c, 14)));
     check.setOnClickListener(v -> {
-      if (ans.getText().toString().trim().equalsIgnoreCase(target[0])) { solved[0]++; ans.setText(""); next.run(); }
+      if (ans.getText().toString().trim().equals(target[0])) { solved[0]++; ans.setText(""); next.run(); }
       else { ans.setText(""); Ui.shake(ans); }
     });
     go.setOnClickListener(v -> { if (go.isEnabled()) done.accept(QUESTIONS); });
@@ -105,6 +131,13 @@ final class BreakScreen {
     View v = wrap(c, root, home);
     go.postDelayed(update, 700);   // re-dim after the entrance animation, which fades everything to full
     return v;
+  }
+
+  /** "B O _ _ _ _": the first `shown` letters, blanks for the rest. */
+  static String slots(String word, int shown) {
+    StringBuilder b = new StringBuilder();
+    for (int i = 0; i < word.length(); i++) b.append(i == 0 ? "" : " ").append(i < shown ? word.charAt(i) : '_');
+    return b.toString();
   }
 
   /** Hourly limit: nothing to do but wait. */
