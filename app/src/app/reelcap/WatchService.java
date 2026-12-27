@@ -7,6 +7,7 @@ import android.content.*;
 import android.content.pm.ServiceInfo;
 import android.graphics.PixelFormat;
 import android.media.AudioManager;
+import android.media.AudioPlaybackConfiguration;
 import android.os.*;
 import android.view.*;
 import android.media.session.MediaController;
@@ -26,9 +27,9 @@ public class WatchService extends Service {
   // Reels/Shorts are always short; anything clearly longer is a long-form video, which the user doesn't want
   // counted. Needs the optional "Notification access" permission (MediaListener) to read the playing length.
   static final long LONG_FORM_MS = 200_000;
-  // An ad, buffering or a quiet gap hides the long video's length for a moment: keep treating it as long this long.
-  // shortcut: a Short opened right after a long video is free for up to this time; replace once the ReelCap log shows how ads look.
-  static final long LONG_HOLD_MS = 60_000;
+  static final long LONG_HOLD_MS = 10_000;   // a long video stays "long" through a short gap in what the app reports
+  final Gate gate = new Gate();
+  boolean adPlaying;        // YouTube reports ads as playing but not seekable (seen on the user's phone, 2026-12-27)
   long nextTick = TICK, lastLong;
   String longApp, lastSeen = "";
 
@@ -80,7 +81,7 @@ public class WatchService extends Service {
   @Override public void onDestroy() { h.removeCallbacks(loop); hideCover(); super.onDestroy(); }
 
   final Runnable loop = new Runnable() { public void run() {
-    try { poll(); } catch (RuntimeException e) { /* never let one bad poll stop the timer */ }
+    try { poll(); } catch (RuntimeException e) { android.util.Log.w("ReelCap", "poll", e); }   // never let one bad poll stop the timer
     h.postDelayed(this, nextTick);
   }};
 
@@ -97,16 +98,22 @@ public class WatchService extends Service {
     // shortcut: can't tell WHICH app makes the sound without Accessibility, so Spotify in the background also counts.
     if (getSystemService(AudioManager.class).isMusicActive()) lastSound = now;
     boolean playing = lastSound != 0 && now - lastSound < 6000;
+    adPlaying = false;
     if (inApp && longFormPlaying()) { lastLong = now; longApp = fg; }
     boolean longForm = lastLong != 0 && now - lastLong < LONG_HOLD_MS && fg != null && fg.equals(longApp);
-    boolean watching = inApp && playing && !longForm && cover == null && !s.blocked(n);
-    if (watching) s.watch(n, dt);
+    long count = Math.min(dt, Store.MAX_TICK);
+    if (!inApp || !playing || longForm) gate.reset();
+    // shortcut: a video ad on YouTube's home page that plays over 30 s still counts; it looks the same as a Short from here.
+    else if (YT.equals(fg)) count = gate.pass(adPlaying, count);
+    boolean sure = !YT.equals(fg) || gate.open();
+    boolean watching = inApp && playing && !longForm && sure && cover == null && !s.blocked(n);
+    if (watching) for (long left = count; left > 0; left -= Store.MAX_TICK) s.watch(n, Math.min(left, Store.MAX_TICK));
     // While watching, wake just after the counter's next whole second, so it never skips or lags.
     nextTick = watching ? 1020 - s.runMs(n) % 1000 : TICK;
 
     // Block only actual Reels/Shorts watching, not just being in the app: a long video (see longFormPlaying)
     // or a static story/post/profile page (nothing playing) never trips the limit, so it shouldn't be blocked by it.
-    boolean block = inApp && playing && !longForm && s.blocked(n);
+    boolean block = inApp && playing && !longForm && sure && s.blocked(n);
     if (block && (cover == null || coverIsBreak != s.breakDue(n))) showCover(s.breakDue(n));
     else if (!block && cover != null) hideCover();
 
@@ -147,10 +154,17 @@ public class WatchService extends Service {
         long len = md == null ? -1 : md.getLong(MediaMetadata.METADATA_KEY_DURATION);
         int state = st == null ? -1 : st.getState();
         log.append(fg).append(" state=").append(state).append(" len=").append(len / 1000).append("s actions=").append(st == null ? 0 : st.getActions()).append("; ");
-        if ((state == PlaybackState.STATE_PLAYING || state == PlaybackState.STATE_BUFFERING) && len > LONG_FORM_MS) isLong = true;
+        if ((state == PlaybackState.STATE_PLAYING || state == PlaybackState.STATE_BUFFERING) && st != null) {
+          if (len > LONG_FORM_MS) isLong = true;
+          else if ((st.getActions() & PlaybackState.ACTION_SEEK_TO) == 0) adPlaying = true;
+        }
       }
     } catch (SecurityException e) { log.append("listener not bound"); }
-    seen(log.length() == 0 ? fg + " no session" : log.toString());
+    if (log.length() == 0) log.append(fg).append(" no session; ");
+    for (AudioPlaybackConfiguration a : getSystemService(AudioManager.class).getActivePlaybackConfigurations())
+      log.append("sound ").append(a.getAudioAttributes().getUsage()).append('/').append(a.getAudioAttributes().getContentType())
+          .append(a.getAudioDeviceInfo() == null ? " nowhere; " : " out; ");
+    seen(log.toString());
     return isLong;
   }
   /** Logs what the app reports about its video when that changes (lengths and states only, never titles): adb logcat -s ReelCap */
