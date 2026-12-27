@@ -4,13 +4,13 @@
 
 *An offline Android app that makes you take a break from Reels and Shorts.*
 
-### [⬇ Download ReelCap 2.3 (APK)](https://github.com/Ayush-5500/reelcap/releases/latest/download/ReelCap_v2.3-demo.apk)
+### [⬇ Download ReelCap 6.1 (APK)](https://github.com/Ayush-5500/reelcap/releases/latest/download/ReelCap_v6.1-demo.apk)
 
 No account · No internet permission · Nothing ever leaves your phone
 
 <table>
-<tr><td align="center"><img src="screenshots/01-main.png" width="200" alt="Main screen"><br><sub>Main screen</sub></td><td align="center"><img src="screenshots/03-timer-notification.png" width="200" alt="Timer notification"><br><sub>Timer notification</sub></td><td align="center"><img src="screenshots/05-break.png" width="200" alt="Break screen"><br><sub>Break screen</sub></td></tr>
-<tr><td align="center"><img src="screenshots/04-history.png" width="200" alt="History"><br><sub>History</sub></td><td align="center"><img src="screenshots/02-settings.png" width="200" alt="Settings"><br><sub>Settings</sub></td></tr>
+<tr><td align="center"><img src="screenshots/01-main.png" width="200" alt="Main screen"><br><sub>Main screen</sub></td><td align="center"><img src="screenshots/03-timer-notification.png" width="200" alt="Timer notification"><br><sub>Timer notification</sub></td><td align="center"><img src="screenshots/05-break.png" width="200" alt="Break screen, sums"><br><sub>Break: sums</sub></td></tr>
+<tr><td align="center"><img src="screenshots/04-history.png" width="200" alt="History"><br><sub>History</sub></td><td align="center"><img src="screenshots/02-settings.png" width="200" alt="Settings"><br><sub>Settings</sub></td><td align="center"><img src="screenshots/06-word.png" width="200" alt="Break screen, word puzzle"><br><sub>Break: slide the letters</sub></td></tr>
 </table>
 
 <sub>Screenshots are from the emulator with test data, not a real phone.</sub>
@@ -21,11 +21,11 @@ No account · No internet permission · Nothing ever leaves your phone
 
 ## What it does
 - Watches for Instagram and YouTube being open on screen, with a video actually playing.
-- After 10 minutes of continuous watching: a full-screen break. Write a short line about what you watched, then answer 5 easy sums before you can continue.
+- After 10 minutes of continuous watching: a full-screen break. Answer 5 easy sums, then slide through a ring of letters to spell 3 words (each has a clue and a hint button) before you can continue.
 - A hard cap per hour (45 minutes by default), after which it blocks you until the hour rolls over.
 - Being away for a few minutes starts a fresh run.
 - History, folded one row per day. Settings for the break timing and hourly cap.
-- Optional: skip long-form videos (anything over ~3 minutes) so a regular YouTube video doesn't count against you — see [Notes](#notes) below.
+- Optional: skip long-form videos (anything over ~3 minutes) so a regular YouTube video, or an ad before or inside it, doesn't count against you — see [Notes](#notes) below.
 - A liquid-glass look throughout, and (Android 16+) the timer can sit in the system's own status pill via a Live Update notification.
 
 ## Why it works this way
@@ -52,12 +52,12 @@ keytool -genkeypair -keystore my-key.jks -storepass <pick one> -keypass <same> -
 
 # 3. Build (needs JDK 17 and Android SDK build-tools 36 + platform android-36)
 cd app
-.\build.ps1 -KeyStore my-key.jks -KsPass <your password> -SecretFile my-secret.txt -VersionCode 1 -VersionName "2.3"
+.\build.ps1 -KeyStore my-key.jks -KsPass <your password> -SecretFile my-secret.txt -VersionCode 1 -VersionName "6.1"
 ```
 Keep `my-secret.txt` and `my-key.jks` somewhere private and back them up — losing the key means you can't install an update over the old app; losing the secret means the laptop unlock tool in `unlock-tool/` stops matching your phone.
 
 ## Notes
-- **"Skip long-form videos"** relies on Instagram/YouTube reporting how long the current video is through Android's media-session API. This was tested against a fake app during development and worked there, but hasn't been confirmed against the real Instagram/YouTube apps. If it doesn't skip a long video for you, that permission isn't giving ReelCap what it needs, and the feature can't work this way on your phone.
+- **"Skip long-form videos"** relies on Instagram/YouTube reporting how long the current video is through Android's media-session API. One log from the real YouTube app showed it reports the length, and marks ads as not seekable, which is how ReelCap tells them apart. The skipping itself was tested with a stand-in app, not end to end with the real ones. A video ad on YouTube's home page that plays for over 30 seconds still counts. If it doesn't skip a long video for you, that permission isn't giving ReelCap what it needs, and the feature can't work this way on your phone.
 - Browsers aren't counted at all (the app can't see a URL without Accessibility, so it can't tell a Reels-shaped page from anything else).
 - No login, no ads, no analytics, no network calls of any kind.
 

@@ -14,6 +14,13 @@ public class WheelTest {
     Wheel.step(p, 2); Wheel.step(p, 2);
     check(p.equals(Arrays.asList(2)), "first letter stays");
     check(BreakScreen.slots("BOTTLE", 2).equals("B O _ _ _ _"), "hint shows the first letters");
+    Set<String> seen = new HashSet<>(), clues = new HashSet<>();
+    for (String[] w : BreakScreen.WORDS) {
+      check(w[0].matches("[a-z]{5,6}") && !w[1].toLowerCase().contains(w[0]) && clues.add(w[1]), w[0] + " fits the ring, clue doesn't give it away");
+      char[] c = w[0].toCharArray(); Arrays.sort(c);
+      check(seen.add(new String(c)), w[0] + " can't be mistaken for another word in the list");
+    }
+    System.out.println(BreakScreen.WORDS.length + " words");
     System.out.println("ALL PASSED");
   }
 }

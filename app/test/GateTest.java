@@ -8,6 +8,11 @@ public class GateTest {
     Gate g = new Gate();
     check(play(g, false, 20) == 0 && play(g, true, 30) == 0 && !g.open(), "home ad then video ad: nothing counted");
     g.reset();
+    play(g, false, 5);
+    check(g.pending() == 5000, "Shorts: timer shows the seconds straight away");
+    play(g, true, 5);
+    check(g.pending() == 0, "ad before a video: timer takes them back");
+    g.reset();
     check(play(g, false, 90) == 90_000 && g.open(), "Shorts: every second counted, just later");
     check(play(g, true, 45) == 0 && !g.open(), "ad after Shorts: not counted");
     g.reset();

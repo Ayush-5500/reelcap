@@ -1,6 +1,6 @@
 # ReelCap: instructions for an AI coding assistant
 
-You are continuing **ReelCap**, an offline Android app that limits Reels/Shorts scrolling (latest version 2.3, versionCode 8). The owner is not a programmer: explain in plain words, decide small things yourself, and ask only about real choices.
+You are continuing **ReelCap**, an offline Android app that limits Reels/Shorts scrolling (latest version 6.1, versionCode 14). The owner is not a programmer: explain in plain words, decide small things yourself, and ask only about real choices.
 
 Read this file, then `README.md`.
 
@@ -13,6 +13,8 @@ Read this file, then `README.md`.
 ## How it works
 - `WatchService` polls every 1–3 seconds: which app is in front (Usage access), is media audio active, is the screen unlocked. From that it decides "watching" and feeds `Store`.
 - `Store` is plain Java (no Android), so it's unit-testable on its own (`test/StoreTest.java`): the break/reset/hourly-cap math, the rolling 60-minute window, and the HMAC-based unlock-code scheme.
+- `Gate.java` handles YouTube ads: the first 30 s of an unclear clip are shown on the timer but only saved once it has gone on too long to be an ad, and dropped if a long video follows.
+- `Wheel.java` is the letter ring on the break screen (`BreakScreen.java`). Words must be 5 or 6 letters.
 - `Glass.java` draws the liquid-glass look (an AGSL `RuntimeShader`, API 33+; a plain translucent panel below that).
 - `MediaListener` is an empty `NotificationListenerService`, declared only so `WatchService` can ask `MediaSessionManager` how long the current video is, to skip long-form (non-Reel) videos. It never reads notification content.
 
@@ -24,4 +26,4 @@ cd app
 .\build.ps1 -KeyStore <your.jks> -KsPass <password> -SecretFile <your-secret.txt> -VersionCode <n> -VersionName "<x.y>"
 ```
 
-Run `test/StoreTest.java` after any change to `Store.java`. For a new version, raise both `VersionCode` and `VersionName`.
+Run `test/StoreTest.java` after any change to `Store.java`, `test/GateTest.java` after `Gate.java`, and `test/WheelTest.java` (with android.jar on the classpath) after `Wheel.java` or the word list. For a new version, raise both `VersionCode` and `VersionName`.

@@ -16,7 +16,7 @@ import android.media.MediaMetadata;
 import android.media.session.PlaybackState;
 import java.util.List;
 
-/** Runs all the time. Every 3 s (every 1 s while a video plays): which app is on screen? If Instagram or YouTube is open, the phone is unlocked
+/** Runs all the time. Every 3 s (every 1 s while Instagram or YouTube is open): which app is on screen? If Instagram or YouTube is open, the phone is unlocked
  *  and a video is playing (media sound active), it is watching time. Shows the timer as a notification (asked to be promoted to the system pill on Android 16+) only then,
  *  and covers the app with the break screen when a break is due or the hour is used up.
  *  Uses Usage access + Display over other apps, not Accessibility (blocked by Advanced Protection). */
@@ -27,7 +27,7 @@ public class WatchService extends Service {
   // Reels/Shorts are always short; anything clearly longer is a long-form video, which the user doesn't want
   // counted. Needs the optional "Notification access" permission (MediaListener) to read the playing length.
   static final long LONG_FORM_MS = 200_000;
-  static final long LONG_HOLD_MS = 10_000;   // a long video stays "long" through a short gap in what the app reports
+  static final long LONG_HOLD_MS = 2_000;   // a long video stays "long" through a short gap in what the app reports
   final Gate gate = new Gate();
   boolean adPlaying;        // YouTube reports ads as playing but not seekable (seen on the user's phone, 2026-12-27)
   long nextTick = TICK, lastLong;
@@ -39,6 +39,7 @@ public class WatchService extends Service {
   boolean cleared;          // the user hid or swiped the timer away; stay quiet until they leave the app and come back
   View cover;               // the break / hour-limit screen while shown
   boolean coverIsBreak;
+  final int[] solved = new int[1];   // questions answered in the current break, kept if its screen closes for a moment
   long coverShownAt;
 
   /** The system's on/off switch for the "ReelCap is on" notice. */
@@ -108,26 +109,29 @@ public class WatchService extends Service {
     boolean sure = !YT.equals(fg) || gate.open();
     boolean watching = inApp && playing && !longForm && sure && cover == null && !s.blocked(n);
     if (watching) for (long left = count; left > 0; left -= Store.MAX_TICK) s.watch(n, Math.min(left, Store.MAX_TICK));
+    long extra = cover == null && !s.blocked(n) ? gate.pending() : 0;   // shown at once, saved when it turns out not to be an ad
+    boolean ticking = watching || extra > 0;
     // While watching, wake just after the counter's next whole second, so it never skips or lags.
-    nextTick = watching ? 1020 - s.runMs(n) % 1000 : TICK;
+    nextTick = ticking ? 1020 - (s.runMs(n) + extra) % 1000 : inApp ? 1000 : TICK;
 
     // Block only actual Reels/Shorts watching, not just being in the app: a long video (see longFormPlaying)
     // or a static story/post/profile page (nothing playing) never trips the limit, so it shouldn't be blocked by it.
     boolean block = inApp && playing && !longForm && sure && s.blocked(n);
+    if (!s.breakDue(n)) solved[0] = 0;   // break done, or away long enough: the next one starts from question 1
     if (block && (cover == null || coverIsBreak != s.breakDue(n))) showCover(s.breakDue(n));
     else if (!block && cover != null) hideCover();
 
-    if (watching || block && cover == null) lastActive = now;
+    if (ticking || block && cover == null) lastActive = now;
     if (!inApp) cleared = false;
     NotificationManager nm = getSystemService(NotificationManager.class);
     boolean show = inApp && cover == null && !cleared && lastActive != 0 && now - lastActive < 10_000;
-    if (show) nm.notify(NID, note(watching, s, n));
+    if (show) nm.notify(NID, note(ticking, s, n, extra));
     else nm.cancel(NID);
   }
 
   /** Follow resume/pause events to know which app is in front. */
   void readForeground() {
-    long end = System.currentTimeMillis(), begin = lastQuery == 0 ? end - 30 * Store.MIN : lastQuery - 2000;
+    long end = System.currentTimeMillis(), begin = lastQuery == 0 ? end - 30 * Store.MIN : lastQuery - 15_000;   // a busy phone reports app switches several seconds late
     UsageEvents ev = getSystemService(UsageStatsManager.class).queryEvents(begin, end);
     UsageEvents.Event e = new UsageEvents.Event();
     while (ev.hasNextEvent()) {
@@ -176,8 +180,8 @@ public class WatchService extends Service {
   PendingIntent open() { return PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE); }
 
   /** The timer notification. While watching, asks Android 16+ to show it as a Live Update (the system pill). */
-  Notification note(boolean watching, Store s, Store.Now n) {
-    long run = s.runMs(n), hour = s.hourMs(n);
+  Notification note(boolean watching, Store s, Store.Now n, long extra) {
+    long run = s.runMs(n) + extra, hour = s.hourMs(n);
     String title = s.hourFull(n) ? "Hourly limit reached"
         : s.breakDue(n) ? "Break due"
         : run > 0 && !watching ? "Paused · " + Core.mmss(run) + " of " + s.breakMin() + ":00"
@@ -207,7 +211,7 @@ public class WatchService extends Service {
     if (!Core.overlayOn(this)) return;   // can't cover without "Display over other apps"; the notification still says it's due
     Context c = new ContextThemeWrapper(this, android.R.style.Theme_Material_NoActionBar);
     View v = isBreak
-        ? BreakScreen.breakView(c, questions -> {
+        ? BreakScreen.breakView(c, solved, questions -> {
             Core.store(this).breakDone(Core.now(this), SystemClock.elapsedRealtime() - coverShownAt, questions);
             hideCover();
           }, this::goHome)

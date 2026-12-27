@@ -9,6 +9,8 @@ final class Gate {
 
   void reset() { held = 0; ad = open = false; }
   boolean open() { return open; }
+  /** Seconds not saved yet. The timer already shows them unless the clip looks like an ad. */
+  long pending() { return ad ? 0 : held; }
   /** dt more of this clip has played; returns how much to count now. */
   long pass(boolean looksLikeAd, long dt) {
     if (looksLikeAd && !ad) open = false;   // an ad started after Shorts: wait again

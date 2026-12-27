@@ -11,6 +11,7 @@ import java.util.function.Consumer;
 /** The full-screen covers the watcher puts over Instagram / YouTube. */
 final class BreakScreen {
   static final int MATH_QUESTIONS = 5, WORD_QUESTIONS = 3, QUESTIONS = MATH_QUESTIONS + WORD_QUESTIONS;
+  // 5 or 6 letters only: with 7, sliding past a letter in the ring would pick it up by mistake (see Wheel.hit).
   static final String[][] WORDS = {
       {"orange", "A citrus fruit, also a color"}, {"window", "You look through it to see outside"},
       {"pencil", "You write or draw with it"}, {"school", "Where children go to learn"},
@@ -21,11 +22,51 @@ final class BreakScreen {
       {"pillow", "You rest your head on it"}, {"guitar", "A musical instrument with strings"},
       {"basket", "You carry fruits or clothes in it"}, {"ladder", "You climb it to reach high places"},
       {"sunset", "The sky turns orange at the end of the day"}, {"flower", "It blooms on a plant and smells nice"},
+      {"banana", "A long yellow fruit you peel"}, {"carrot", "An orange vegetable rabbits love"},
+      {"potato", "Chips and fries are made from it"}, {"tomato", "Red, and used to make ketchup"},
+      {"cherry", "A small red fruit, often on top of a cake"}, {"mango", "The king of fruits, eaten in summer"},
+      {"onion", "Cutting it makes you cry"}, {"pepper", "Black powder kept next to the salt"},
+      {"butter", "You spread it on toast"}, {"cheese", "Made from milk, and goes on pizza"},
+      {"pizza", "A round Italian food cut into slices"}, {"noodle", "One long string of Maggi"},
+      {"salad", "Raw vegetables mixed in a bowl"}, {"coffee", "A hot drink that wakes you up"},
+      {"juice", "A drink squeezed from fruit"}, {"sugar", "It makes your tea sweet"},
+      {"honey", "Bees make it"}, {"cookie", "A sweet, crunchy biscuit"},
+      {"water", "You drink it when you're thirsty"}, {"dinner", "The meal you eat at night"},
+      {"rabbit", "An animal with long ears that hops"}, {"kitten", "A baby cat"},
+      {"tiger", "A big cat with stripes"}, {"zebra", "Looks like a horse with black and white stripes"},
+      {"turtle", "A slow animal with a shell"}, {"spider", "It has eight legs and makes a web"},
+      {"lizard", "A small reptile that climbs walls"}, {"whale", "The biggest animal in the sea"},
+      {"dragon", "A story creature that breathes fire"}, {"doctor", "You visit one when you are sick"},
+      {"police", "They catch thieves"}, {"farmer", "Grows crops in a field"},
+      {"pirate", "A robber at sea with an eye patch"}, {"family", "Your parents, brothers and sisters"},
+      {"mother", "Another word for mum"}, {"uncle", "Your father's brother"},
+      {"thumb", "The short, thick finger"}, {"muscle", "It grows when you lift weights"},
+      {"summer", "The hottest season"}, {"winter", "The coldest season"},
+      {"yellow", "The color of the sun in drawings"}, {"circle", "A perfectly round shape"},
+      {"number", "Seven is one, and so is ten"}, {"planet", "Earth is one, and so is Mars"},
+      {"island", "Land with water all around it"}, {"jungle", "A thick forest full of wild animals"},
+      {"river", "Water that flows to the sea"}, {"castle", "A king lives in this big stone building"},
+      {"temple", "A place where people go to pray"}, {"hotel", "You stay here on a holiday"},
+      {"office", "Many people go here to work"}, {"market", "A place to buy fruits and vegetables"},
+      {"museum", "A place that shows very old things"}, {"tunnel", "A road that goes through a hill"},
+      {"train", "It runs on rails"}, {"engine", "The part that makes a car move"},
+      {"helmet", "It protects your head on a bike"}, {"flight", "A trip in an airplane"},
+      {"ticket", "You need one to enter a cinema"}, {"wallet", "You keep your money in it"},
+      {"money", "You pay for things with it"}, {"pocket", "A small bag sewn into your pants"},
+      {"button", "You push it through a hole to close a shirt"}, {"towel", "You dry yourself with it after a bath"},
+      {"mirror", "You see your own face in it"}, {"needle", "Thin and sharp, used for sewing"},
+      {"knife", "You cut vegetables with it"}, {"camera", "It takes photos"},
+      {"laptop", "A computer you can fold and carry"}, {"phone", "You call people with it"},
+      {"watch", "You wear it on your wrist to see the time"}, {"wheel", "A car has four, a bike has two"},
+      {"magnet", "It pulls iron things towards it"}, {"piano", "A musical instrument with black and white keys"},
+      {"violin", "A musical instrument played with a bow"}, {"puzzle", "A picture cut into pieces that you join"},
+      {"movie", "You watch it in a cinema"}, {"paper", "You write on it, and it's made from trees"},
   };
 
   /** Break: 5 quick sums (number keypad), then 3 slide-the-letters words with hints and unlimited tries, then continue.
+   *  solved[0] = questions already answered; the caller keeps it, so a break that closes and reopens carries on.
    *  No open-ended typing, so it can't be bypassed by mashing random letters. */
-  static View breakView(Context c, Consumer<Integer> done, Runnable home) {
+  static View breakView(Context c, int[] solved, Consumer<Integer> done, Runnable home) {
     LinearLayout root = column(c);
     Random rnd = new Random();
     root.addView(Ui.label(c, "Break · " + Core.store(c).breakMin() + " min watched"));
@@ -71,7 +112,7 @@ final class BreakScreen {
 
     List<String[]> words = new ArrayList<>(Arrays.asList(WORDS));
     Collections.shuffle(words, rnd);
-    int[] solved = new int[1], shown = new int[1];   // shown = letters given away by the Hint button
+    int[] shown = new int[1];   // shown = letters given away by the Hint button
     String[] target = new String[1];
     Runnable update = () -> {
       boolean ready = solved[0] >= QUESTIONS;
@@ -81,7 +122,7 @@ final class BreakScreen {
     Wheel[] wheel = new Wheel[1];
     TextView hint = Ui.pill(c, "Hint: show a letter", Ui.AMBER, false);
     Runnable next = () -> {
-      if (solved[0] >= QUESTIONS) { q.setText("All done ✓"); q.setTextColor(Ui.GREEN); qn.setText(""); puzzle.setVisibility(View.GONE); update.run(); return; }
+      if (solved[0] >= QUESTIONS) { q.setText("All done ✓"); q.setTextColor(Ui.GREEN); qn.setText(""); row.setVisibility(View.GONE); puzzle.setVisibility(View.GONE); update.run(); return; }
       if (solved[0] < MATH_QUESTIONS) {
         int a, b; String s;
         switch (rnd.nextInt(3)) {
@@ -91,7 +132,7 @@ final class BreakScreen {
         }
         q.setText(s + " = ?");
       } else {
-        if (solved[0] == MATH_QUESTIONS) {   // sums finished: swap the answer box and keypad for the letters
+        if (puzzle.getVisibility() != View.VISIBLE) {   // sums finished: swap the answer box and keypad for the letters
           c.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(ans.getWindowToken(), 0);
           title.setVisibility(View.GONE);
           row.setVisibility(View.GONE);
