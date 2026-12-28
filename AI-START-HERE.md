@@ -1,6 +1,6 @@
 # ReelCap: instructions for an AI coding assistant
 
-You are continuing **ReelCap**, an offline Android app that limits Reels/Shorts scrolling (latest version 6.2, versionCode 15). The owner is not a programmer: explain in plain words, decide small things yourself, and ask only about real choices.
+You are continuing **ReelCap**, an offline Android app that limits Reels/Shorts scrolling (latest version 6.3, versionCode 16). The owner is not a programmer: explain in plain words, decide small things yourself, and ask only about real choices.
 
 Read this file, then `README.md`.
 

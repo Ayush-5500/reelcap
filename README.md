@@ -4,7 +4,7 @@
 
 *An offline Android app that makes you take a break from Reels and Shorts.*
 
-### [⬇ Download ReelCap 6.2 (APK)](https://github.com/Ayush-5500/reelcap/releases/latest/download/ReelCap_v6.2-demo.apk)
+### [⬇ Download ReelCap 6.3 (APK)](https://github.com/Ayush-5500/reelcap/releases/latest/download/ReelCap_v6.3-demo.apk)
 
 No account · No internet permission · Nothing ever leaves your phone
 
@@ -21,7 +21,7 @@ No account · No internet permission · Nothing ever leaves your phone
 
 ## What it does
 - Watches for Instagram and YouTube being open on screen, with a video actually playing.
-- After 10 minutes of continuous watching: a full-screen break. Answer 5 sums (like 7 × 23 − 48), then slide through a ring of letters to spell 3 words out of 498 (each has a clue and a hint button) before you can continue.
+- After 10 minutes of continuous watching: a full-screen break. Answer 5 sums (like 38 + 27 or 62 − 35), then slide through a ring of letters to spell 3 words out of 498 (each has a clue and a hint button) before you can continue.
 - A hard cap per hour (45 minutes by default), after which it blocks you until the hour rolls over.
 - Being away for a few minutes starts a fresh run.
 - History, folded one row per day. Settings for the break timing and hourly cap.
@@ -52,7 +52,7 @@ keytool -genkeypair -keystore my-key.jks -storepass <pick one> -keypass <same> -
 
 # 3. Build (needs JDK 17 and Android SDK build-tools 36 + platform android-36)
 cd app
-.\build.ps1 -KeyStore my-key.jks -KsPass <your password> -SecretFile my-secret.txt -VersionCode 1 -VersionName "6.2"
+.\build.ps1 -KeyStore my-key.jks -KsPass <your password> -SecretFile my-secret.txt -VersionCode 1 -VersionName "6.3"
 ```
 Keep `my-secret.txt` and `my-key.jks` somewhere private and back them up — losing the key means you can't install an update over the old app; losing the secret means the laptop unlock tool in `unlock-tool/` stops matching your phone.
 

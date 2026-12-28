@@ -22,12 +22,14 @@ public class WheelTest {
     }
     System.out.println(BreakScreen.WORDS.length + " words");
     Random rnd = new Random(1);
-    boolean ok = true;
+    boolean ok = true, plus = false, minus = false;
     for (int i = 0; i < 1_000_000; i++) {
       int[] m = BreakScreen.sum(rnd);
-      ok &= m[0] >= 3 && m[1] >= 11 && m[2] >= 10 && m[2] <= 99 && m[0] * m[1] - m[2] > 0;
+      int b = Math.abs(m[1]);
+      ok &= m.length == 2 && m[0] >= 10 && m[0] <= 99 && b >= 10 && b <= 99 && m[0] + m[1] > 0;
+      if (m[1] > 0) plus = true; else minus = true;
     }
-    check(ok, "sums: answer is always above 0, so the keypad can type it");
+    check(ok && plus && minus, "sums: two 2-digit numbers, + or −, answer always above 0 so the keypad can type it");
     check(WatchService.block(true, true, true, false), "break screen stays when the video behind it goes quiet");
     check(!WatchService.block(false, true, true, true), "leaving the app closes it");
     check(!WatchService.block(true, false, true, true), "finishing the break closes it");

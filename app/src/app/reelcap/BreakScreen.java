@@ -527,9 +527,8 @@ final class BreakScreen {
       if (solved[0] >= QUESTIONS) { q.setText("All done ✓"); q.setTextColor(Ui.GREEN); qn.setText(""); row.setVisibility(View.GONE); puzzle.setVisibility(View.GONE); update.run(); return; }
       if (solved[0] < MATH_QUESTIONS) {
         int[] m = sum(rnd);
-        target[0] = String.valueOf(m[0] * m[1] - m[2]);
-        q.setTextSize(36);   // the longest sum must fit on one line
-        q.setText(m[0] + " × " + m[1] + " − " + m[2] + " = ?");
+        target[0] = String.valueOf(m[0] + m[1]);
+        q.setText(m[0] + (m[1] < 0 ? " − " : " + ") + Math.abs(m[1]) + " = ?");
       } else {
         if (puzzle.getVisibility() != View.VISIBLE) {   // sums finished: swap the answer box and keypad for the letters
           c.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(ans.getWindowToken(), 0);
@@ -539,7 +538,6 @@ final class BreakScreen {
         }
         String word = Core.store(c).nextWord(clues.keySet());
         target[0] = word.toUpperCase(Locale.ROOT);
-        q.setTextSize(44);
         List<String> ch = Arrays.asList(target[0].split(""));
         do Collections.shuffle(ch, rnd); while (String.join("", ch).equals(target[0]));
         wheel[0].setLetters(String.join("", ch));
@@ -574,10 +572,11 @@ final class BreakScreen {
     return v;
   }
 
-  /** {a, b, c} for a × b − c. c stays below a × b: the number keypad has no minus sign. */
+  /** {a, b} for a + b, both of 2 digits; b is negative for a take-away. The answer stays above 0: the keypad has no minus sign. */
   static int[] sum(Random rnd) {
-    int a = 3 + rnd.nextInt(10), b = 11 + rnd.nextInt(19);
-    return new int[]{a, b, 10 + rnd.nextInt(Math.min(90, a * b - 10))};
+    if (rnd.nextBoolean()) return new int[]{10 + rnd.nextInt(50), 10 + rnd.nextInt(40)};
+    int a = 30 + rnd.nextInt(60);
+    return new int[]{a, -(10 + rnd.nextInt(a - 19))};
   }
 
   /** "B O _ _ _ _": the first `shown` letters, blanks for the rest. */
