@@ -21,6 +21,17 @@ public class WheelTest {
       check(seen.add(new String(c)), w[0] + " can't be mistaken for another word in the list");
     }
     System.out.println(BreakScreen.WORDS.length + " words");
+    Random rnd = new Random(1);
+    boolean ok = true;
+    for (int i = 0; i < 1_000_000; i++) {
+      int[] m = BreakScreen.sum(rnd);
+      ok &= m[0] >= 3 && m[1] >= 11 && m[2] >= 10 && m[2] <= 99 && m[0] * m[1] - m[2] > 0;
+    }
+    check(ok, "sums: answer is always above 0, so the keypad can type it");
+    check(WatchService.block(true, true, true, false), "break screen stays when the video behind it goes quiet");
+    check(!WatchService.block(false, true, true, true), "leaving the app closes it");
+    check(!WatchService.block(true, false, true, true), "finishing the break closes it");
+    check(!WatchService.block(true, true, false, false), "a long video or silence never brings it up");
     System.out.println("ALL PASSED");
   }
 }

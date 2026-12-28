@@ -116,7 +116,7 @@ public class WatchService extends Service {
 
     // Block only actual Reels/Shorts watching, not just being in the app: a long video (see longFormPlaying)
     // or a static story/post/profile page (nothing playing) never trips the limit, so it shouldn't be blocked by it.
-    boolean block = inApp && playing && !longForm && sure && s.blocked(n);
+    boolean block = block(inApp, s.blocked(n), cover != null, playing && !longForm && sure);
     if (!s.breakDue(n)) solved[0] = 0;   // break done, or away long enough: the next one starts from question 1
     if (block && (cover == null || coverIsBreak != s.breakDue(n))) showCover(s.breakDue(n));
     else if (!block && cover != null) hideCover();
@@ -127,6 +127,11 @@ public class WatchService extends Service {
     boolean show = inApp && cover == null && !cleared && lastActive != 0 && now - lastActive < 10_000;
     if (show) nm.notify(NID, note(ticking, s, n, extra));
     else nm.cancel(NID);
+  }
+
+  /** Playing decides only when the cover appears. The cover itself pauses the video, so silence must not remove it. */
+  static boolean block(boolean inApp, boolean limitReached, boolean covered, boolean watchingShorts) {
+    return inApp && limitReached && (covered || watchingShorts);
   }
 
   /** Follow resume/pause events to know which app is in front. */

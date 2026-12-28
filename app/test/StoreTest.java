@@ -62,6 +62,22 @@ public class StoreTest {
     check(!s2.checkCode(t, Store.RAISE, Store.answer(key, c)), "code works only once");
     for (File x : dir.listFiles()) x.delete();
     dir.delete();
+    // puzzle words: every word once before any repeat, also when the app restarts halfway
+    java.util.List<String> all = java.util.Arrays.asList("apple", "bread", "chair", "dream", "eagle");
+    File wf = new File(Files.createTempDirectory("reelcap").toFile(), "state.txt");
+    Store ws = new Store(wf, key);
+    String last = "";
+    for (int round = 0; round < 50; round++) {
+      java.util.Set<String> got = new java.util.HashSet<>();
+      for (int i = 0; i < all.size(); i++) {
+        String w1 = ws.nextWord(all);
+        if (!w1.equals(ws.nextWord(all)) || w1.equals(last) || !got.add(w1)) throw new AssertionError("word repeated: " + w1);
+        ws.wordDone(t0); last = w1;
+        if (i == 2) ws = new Store(wf, key);
+      }
+    }
+    check(true, "words: no repeat until all are used, kept across a restart");
+    check(ws.nextWord(java.util.Arrays.asList("zebra")).equals("zebra"), "words: ones no longer in the list are dropped");
     System.out.println("ALL PASSED");
   }
 }

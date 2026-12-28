@@ -1,6 +1,6 @@
 # ReelCap: instructions for an AI coding assistant
 
-You are continuing **ReelCap**, an offline Android app that limits Reels/Shorts scrolling (latest version 6.1, versionCode 14). The owner is not a programmer: explain in plain words, decide small things yourself, and ask only about real choices.
+You are continuing **ReelCap**, an offline Android app that limits Reels/Shorts scrolling (latest version 6.2, versionCode 15). The owner is not a programmer: explain in plain words, decide small things yourself, and ask only about real choices.
 
 Read this file, then `README.md`.
 
@@ -14,7 +14,8 @@ Read this file, then `README.md`.
 - `WatchService` polls every 1–3 seconds: which app is in front (Usage access), is media audio active, is the screen unlocked. From that it decides "watching" and feeds `Store`.
 - `Store` is plain Java (no Android), so it's unit-testable on its own (`test/StoreTest.java`): the break/reset/hourly-cap math, the rolling 60-minute window, and the HMAC-based unlock-code scheme.
 - `Gate.java` handles YouTube ads: the first 30 s of an unclear clip are shown on the timer but only saved once it has gone on too long to be an ad, and dropped if a long video follows.
-- `Wheel.java` is the letter ring on the break screen (`BreakScreen.java`). Words must be 5 or 6 letters.
+- The break screen pauses the video behind it, so silence must never close it: see `WatchService.block`.
+- `Wheel.java` is the letter ring on the break screen (`BreakScreen.java`). Words must be 5 or 6 letters; `Store.nextWord` keeps the shuffled queue so none repeats until all are used.
 - `Glass.java` draws the liquid-glass look (an AGSL `RuntimeShader`, API 33+; a plain translucent panel below that).
 - `MediaListener` is an empty `NotificationListenerService`, declared only so `WatchService` can ask `MediaSessionManager` how long the current video is, to skip long-form (non-Reel) videos. It never reads notification content.
 
