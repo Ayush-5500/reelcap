@@ -109,17 +109,18 @@ public final class Store {
     runMs = 0; due = false;
     save(n);
   }
-  /** The puzzle word to show now: the same one until wordDone, and no repeats until every word in `all` has come up. */
-  public synchronized String nextWord(Collection<String> all) {
+  /** The next puzzle word. It is crossed off as soon as it is shown, so it can't come back until every word in `all` has. */
+  public synchronized String nextWord(Now n, Collection<String> all) {
     words.retainAll(all);
     if (words.isEmpty()) {
       words.addAll(all);
       Collections.shuffle(words, new SecureRandom());
       if (words.get(0).equals(lastWord)) Collections.swap(words, 0, words.size() - 1);
     }
-    return words.get(0);
+    lastWord = words.remove(0);
+    save(n);
+    return lastWord;
   }
-  public synchronized void wordDone(Now n) { lastWord = words.remove(0); save(n); }
   public synchronized List<Entry> history() { return new ArrayList<>(history); }
   public synchronized Map<String, Long> daily() { return new TreeMap<>(daily); }
   public static String day(long wall) {
@@ -199,7 +200,7 @@ public final class Store {
     b.append("break=").append(breakMin).append("\nreset=").append(resetMin).append("\ncap=").append(capMin)
      .append("\nrun=").append(runMs).append("\ndue=").append(due).append("\nlast=").append(enc(lastWatch))
      .append("\nchallenge=").append(challenge == null ? "-" : challenge).append("\nchallengeAt=").append(enc(challengeAt))
-     .append("\nwrong=").append(wrongTries).append("\nwords=").append(String.join(",", words)).append('\n');
+     .append("\nwrong=").append(wrongTries).append("\ndeck=").append(String.join(",", words)).append('\n');
     for (int i = 0; i < chunkAt.size(); i++) b.append("chunk=").append(enc(chunkAt.get(i))).append(';').append(chunkMs.get(i)).append('\n');
     for (Map.Entry<String, Long> d : daily.entrySet()) b.append("day=").append(d.getKey()).append(';').append(d.getValue()).append('\n');
     File tmp = new File(file.getPath() + ".tmp");
@@ -223,7 +224,7 @@ public final class Store {
           case "challenge": challenge = v.equals("-") ? null : v; break;
           case "challengeAt": challengeAt = dec(v); break;
           case "wrong": wrongTries = Integer.parseInt(v); break;
-          case "words": if (!v.isEmpty()) words.addAll(Arrays.asList(v.split(","))); break;
+          case "deck": if (!v.isEmpty()) words.addAll(Arrays.asList(v.split(","))); break;
           case "chunk": { String[] p = v.split(";"); chunkAt.add(dec(p[0])); chunkMs.add(Long.parseLong(p[1])); break; }
           case "day": { String[] p = v.split(";"); daily.put(p[0], Long.parseLong(p[1])); break; }
         }

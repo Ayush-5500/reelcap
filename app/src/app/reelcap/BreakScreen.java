@@ -10,7 +10,9 @@ import java.util.function.Consumer;
 
 /** The full-screen covers the watcher puts over Instagram / YouTube. */
 final class BreakScreen {
-  static final int MATH_QUESTIONS = 5, WORD_QUESTIONS = 3, QUESTIONS = MATH_QUESTIONS + WORD_QUESTIONS;
+  static final int MATH_QUESTIONS = 5, HARD_SUMS = 3, WORD_QUESTIONS = 2, MEMORY_QUESTIONS = 2,
+      QUESTIONS = MATH_QUESTIONS + WORD_QUESTIONS + MEMORY_QUESTIONS;
+  static final int DIGITS = 6, SHOW_SECONDS = 4;   // memory question
   // 5 or 6 letters only: with 7, sliding past a letter in the ring would pick it up by mistake (see Wheel.hit).
   static final String[][] WORDS = {
       {"orange", "A citrus fruit, also a color"}, {"window", "You look through it to see outside"},
@@ -463,11 +465,656 @@ final class BreakScreen {
       {"pliers", "A gripping tool that can cut wire"},
       {"drill", "It makes holes in the wall"},
       {"ladle", "A big deep spoon for serving soup"},
+      {"lungi", "A cloth men wrap around the waist"},
+      {"kurta", "A long loose Indian shirt"},
+      {"turnip", "A round white and purple root vegetable"},
+      {"pickup", "A small truck with an open back"},
+      {"acorn", "The nut of an oak tree"},
+      {"almost", "Very nearly"},
+      {"alarm", "It wakes you up in the morning"},
+      {"album", "A book for photos, or a set of songs"},
+      {"alien", "A creature from another world"},
+      {"alley", "A narrow lane between buildings"},
+      {"amount", "How much there is of something"},
+      {"animal", "A dog or a cow is one"},
+      {"annual", "It happens once a year"},
+      {"apron", "You wear it to keep clean while cooking"},
+      {"arena", "A big place for sports and shows"},
+      {"aroma", "A nice smell from food"},
+      {"arrive", "To reach a place"},
+      {"asleep", "Not awake"},
+      {"atlas", "A book full of maps"},
+      {"attic", "The room right under the roof"},
+      {"awake", "Not sleeping"},
+      {"award", "A prize for doing well"},
+      {"backup", "A spare copy of your files"},
+      {"bacon", "Thin fried strips of pork"},
+      {"badge", "A police officer shows it"},
+      {"ballet", "A graceful dance on the toes"},
+      {"ballot", "You vote with this paper"},
+      {"bandit", "A robber in old stories"},
+      {"banjo", "A round musical instrument with strings"},
+      {"banner", "A long cloth sign with words on it"},
+      {"barley", "A grain used in soups"},
+      {"basil", "A green herb on pizza"},
+      {"batter", "The player who hits the ball, or cake mix"},
+      {"beads", "Small balls threaded to make a necklace"},
+      {"beast", "A big wild creature"},
+      {"beauty", "What a lovely sunset has"},
+      {"belly", "Another word for tummy"},
+      {"bench", "A long seat in the park"},
+      {"berry", "A small juicy fruit"},
+      {"bicep", "The muscle you show off in your arm"},
+      {"birth", "The start of a life"},
+      {"bishop", "It moves diagonally in chess"},
+      {"bison", "A huge hairy wild ox"},
+      {"blade", "The sharp part of a knife"},
+      {"blast", "A loud explosion"},
+      {"blazer", "A smart jacket for school or office"},
+      {"blind", "Not able to see"},
+      {"blink", "To shut and open your eyes fast"},
+      {"blouse", "A top worn with a skirt or saree"},
+      {"board", "A teacher writes on it"},
+      {"bonnet", "The front cover of a car's engine"},
+      {"bonus", "Something extra, like more pay"},
+      {"boost", "A push that helps you go higher"},
+      {"bottom", "The lowest part"},
+      {"bowler", "This cricket player throws the ball"},
+      {"breath", "The air you take in and let out"},
+      {"bride", "The woman getting married"},
+      {"bright", "Full of light"},
+      {"brook", "A tiny stream"},
+      {"brush", "You use it on your teeth or hair"},
+      {"buddy", "A close pal"},
+      {"buffet", "A meal where you serve yourself"},
+      {"bugle", "A small brass horn used by the army"},
+      {"bumper", "The part of a car that takes small hits"},
+      {"bunny", "A cute name for a baby hare"},
+      {"burrow", "A hole where small animals live"},
+      {"cabin", "A small wooden house"},
+      {"cable", "A thick wire"},
+      {"campus", "The grounds of a college"},
+      {"canvas", "An artist paints on it"},
+      {"canyon", "A deep valley with steep rocky sides"},
+      {"carbon", "Coal and diamonds are made of it"},
+      {"career", "The job you do through your life"},
+      {"cargo", "Goods carried by a ship"},
+      {"caring", "Kind to other people"},
+      {"cattle", "Cows and bulls together"},
+      {"caviar", "Very expensive fish eggs"},
+      {"cellar", "A room under the house"},
+      {"chalet", "A wooden house in the mountains"},
+      {"change", "The coins you get back at a shop"},
+      {"charge", "To fill up a phone battery"},
+      {"chart", "A drawing that shows numbers"},
+      {"chase", "To run after someone"},
+      {"cheer", "To shout for your team"},
+      {"cherub", "A baby angel with wings"},
+      {"chief", "The leader of a tribe"},
+      {"chilly", "A little bit cold"},
+      {"chimp", "A clever ape, for short"},
+      {"choice", "Picking one from many"},
+      {"choir", "A group of people singing together"},
+      {"chord", "Several music notes played together"},
+      {"chorus", "The part of a song that repeats"},
+      {"cider", "A drink made from apples"},
+      {"cigar", "A thick roll of tobacco"},
+      {"citrus", "Lemons and limes are this kind of fruit"},
+      {"civil", "Polite, or a kind of engineer"},
+      {"claws", "A cat scratches with these"},
+      {"clerk", "A person doing office paperwork"},
+      {"cliff", "A steep rock edge above the sea"},
+      {"cloak", "A long loose coat with no sleeves"},
+      {"cloth", "Shirts are made from it"},
+      {"clove", "A small dried spice shaped like a nail"},
+      {"clover", "A lucky plant if it has four leaves"},
+      {"clutch", "The left pedal in a manual car"},
+      {"coach", "He or she trains the team"},
+      {"coast", "The land next to the sea"},
+      {"cobweb", "Dusty old threads in a corner"},
+      {"cocoa", "Chocolate is made from it"},
+      {"coffin", "A box for a dead body"},
+      {"colony", "Where ants live together"},
+      {"column", "A tall stone post, or a line going down"},
+      {"combat", "Fighting in a war"},
+      {"comedy", "A film that makes you laugh"},
+      {"condor", "A giant bird of the Andes"},
+      {"convoy", "A line of trucks travelling together"},
+      {"coral", "It builds colourful reefs in the sea"},
+      {"county", "A part of England or America"},
+      {"couple", "Two people together"},
+      {"coupon", "It gives you a discount"},
+      {"court", "A judge works here"},
+      {"cover", "The front of a book"},
+      {"cowboy", "He rides a horse and looks after cattle"},
+      {"coyote", "A wild dog of America"},
+      {"cradle", "A baby is rocked in it"},
+      {"crash", "A car accident"},
+      {"crater", "A big round hole on the moon"},
+      {"crawl", "A baby does this before walking"},
+      {"crazy", "Another word for mad"},
+      {"creek", "A small stream"},
+      {"crime", "Something against the law"},
+      {"crisp", "Dry and crunchy"},
+      {"crowd", "A lot of people in one place"},
+      {"cruise", "A holiday on a big ship"},
+      {"crumb", "A tiny bit of bread"},
+      {"crust", "The hard outside of bread"},
+      {"crutch", "It helps you walk with a broken leg"},
+      {"curve", "A line that bends"},
+      {"cymbal", "A round metal plate you crash in a band"},
+      {"daily", "Every single day"},
+      {"dairy", "Milk products come from here"},
+      {"daisy", "A white flower with a yellow middle"},
+      {"damage", "Harm done to something"},
+      {"dagger", "A short pointed weapon"},
+      {"debate", "A talk where two sides argue"},
+      {"debit", "A card that takes money from your bank"},
+      {"delhi", "India's capital, with the Red Fort"},
+      {"delta", "Where a river spreads out into the sea"},
+      {"demon", "An evil spirit"},
+      {"denim", "The blue cloth of jeans"},
+      {"deputy", "The second in charge"},
+      {"design", "To plan how something will look"},
+      {"detail", "A small bit of information"},
+      {"device", "A phone or a gadget is one"},
+      {"devil", "He has horns and a red tail"},
+      {"diesel", "Fuel for trucks and buses"},
+      {"digit", "Any number from 0 to 9"},
+      {"dimple", "A little hollow in a smiling cheek"},
+      {"diver", "He or she swims deep under the sea"},
+      {"divide", "To split into equal parts"},
+      {"dizzy", "How you feel after spinning around"},
+      {"domino", "A black tile with white dots"},
+      {"donut", "A round sweet snack with a hole"},
+      {"dough", "You knead it to make roti"},
+      {"dozen", "Another word for twelve"},
+      {"draft", "The first try at a piece of writing"},
+      {"drain", "Dirty water goes down here"},
+      {"drama", "A play on stage"},
+      {"drone", "A small flying machine with a camera"},
+      {"dryer", "It takes the water out of wet clothes"},
+      {"duster", "It wipes the board clean"},
+      {"dwarf", "Snow White had seven of these friends"},
+      {"eager", "Very keen to do something"},
+      {"early", "Before the usual time"},
+      {"easel", "It holds a painting while you work"},
+      {"eclair", "A cream cake with chocolate on top"},
+      {"editor", "He or she fixes the text of a newspaper"},
+      {"effort", "Hard work and trying"},
+      {"elder", "An older person"},
+      {"ember", "A glowing bit of coal"},
+      {"emoji", "A tiny smiley in a chat"},
+      {"energy", "Food gives you this"},
+      {"enjoy", "To have fun"},
+      {"entry", "The way in"},
+      {"equal", "Exactly the same"},
+      {"escape", "To get away from danger"},
+      {"essay", "A long piece of school writing"},
+      {"europe", "France and Spain are on this continent"},
+      {"event", "A party or a match is one"},
+      {"expert", "Someone who knows a lot"},
+      {"extra", "More than you need"},
+      {"fabric", "Another word for cloth"},
+      {"famous", "Known by everybody"},
+      {"fancy", "Not plain"},
+      {"fasten", "To do up your seat belt"},
+      {"faucet", "An American water tap"},
+      {"feast", "A very big meal"},
+      {"fence", "It goes around a garden"},
+      {"fiddle", "Another name for a violin"},
+      {"field", "Crops grow in it"},
+      {"fifty", "Half of a hundred"},
+      {"figure", "A shape or a number"},
+      {"filter", "It cleans dirty water"},
+      {"final", "The last match of a cup"},
+      {"flask", "It keeps tea hot on a trip"},
+      {"fleet", "A group of ships"},
+      {"flock", "A group of sheep or birds"},
+      {"flood", "Too much water covers the land"},
+      {"flour", "White powder for making bread"},
+      {"fluffy", "Soft like a kitten's fur"},
+      {"flying", "What birds are doing in the sky"},
+      {"focus", "To look at one thing clearly"},
+      {"forget", "Not to remember"},
+      {"forty", "Four times ten"},
+      {"fossil", "Dinosaur bones turned to stone"},
+      {"frame", "It goes around a picture"},
+      {"freeze", "What water does at zero degrees"},
+      {"fresh", "Just picked, not old"},
+      {"fried", "Cooked in hot oil"},
+      {"fruit", "Apples and bananas are this"},
+      {"funnel", "You pour liquid through it into a bottle"},
+      {"funny", "It makes you laugh"},
+      {"future", "The time that is still to come"},
+      {"gamer", "A person who loves video games"},
+      {"gecko", "A small lizard that climbs walls"},
+      {"gentle", "Soft and kind"},
+      {"german", "The language of Berlin"},
+      {"glider", "A plane with no engine"},
+      {"glory", "Great honour after winning"},
+      {"goalie", "This player stops the ball going into the net"},
+      {"goblin", "An ugly little creature in stories"},
+      {"golfer", "This player hits a tiny ball into a hole"},
+      {"gossip", "Talk about other people's lives"},
+      {"grain", "Rice or wheat"},
+      {"grade", "Your mark in an exam"},
+      {"gravel", "Small stones on a path"},
+      {"gravy", "A brown sauce poured on food"},
+      {"grease", "Thick oil for machines"},
+      {"greedy", "Always wanting more"},
+      {"greek", "The language of Athens"},
+      {"grill", "To cook over a fire"},
+      {"grocer", "He sells rice, dal and vegetables"},
+      {"groom", "The man getting married"},
+      {"ground", "What you stand on outside"},
+      {"group", "Many people together"},
+      {"guard", "He keeps watch at the gate"},
+      {"guide", "He or she shows tourists around"},
+      {"gutter", "Rain water runs along it by the roof"},
+      {"habit", "Something you do every day without thinking"},
+      {"hairy", "Like a gorilla's body"},
+      {"halwa", "A soft sweet made from carrots or semolina"},
+      {"hamper", "A big gift basket"},
+      {"handle", "You hold a door by this"},
+      {"hatch", "To come out of an egg"},
+      {"hawker", "He sells things on the street"},
+      {"hazel", "A light brown eye colour"},
+      {"health", "Exercise is good for this"},
+      {"heater", "It warms the room in winter"},
+      {"hedge", "A wall made of bushes"},
+      {"heron", "A tall bird that catches fish"},
+      {"hiccup", "A funny jump in your throat"},
+      {"hinge", "A door swings on this"},
+      {"hobby", "Something you do for fun"},
+      {"hollow", "Empty on the inside"},
+      {"hoodie", "A warm top that covers your head too"},
+      {"hornet", "A big stinging insect"},
+      {"house", "A family lives in it"},
+      {"humble", "Not proud"},
+      {"humid", "Damp and sticky weather"},
+      {"hurdle", "A runner jumps over it"},
+      {"icicle", "A hanging spike of frozen water"},
+      {"image", "A photo or a drawing"},
+      {"index", "The list at the back of a book"},
+      {"infant", "A very young baby"},
+      {"inner", "On the inside"},
+      {"insult", "A rude thing said to someone"},
+      {"invite", "To ask someone to your party"},
+      {"irish", "From Dublin"},
+      {"italy", "The country shaped like a boot"},
+      {"ivory", "Elephant tusks are made of it"},
+      {"jackal", "A wild dog in the Jungle Book"},
+      {"jalebi", "An orange, sticky, twisted Indian sweet"},
+      {"jelly", "A sweet that wobbles"},
+      {"jersey", "A sports player's shirt"},
+      {"jewel", "A diamond or a ruby"},
+      {"jigsaw", "A puzzle with many pieces"},
+      {"jockey", "He or she rides in horse races"},
+      {"jogger", "A person running slowly for fitness"},
+      {"joker", "The funny card in the pack"},
+      {"juggle", "To keep three balls in the air"},
+      {"jumper", "A warm woolly top"},
+      {"junior", "Younger or lower in rank"},
+      {"karate", "A fighting sport with coloured belts"},
+      {"kebab", "Grilled meat on a stick"},
+      {"kennel", "A dog's little house"},
+      {"kernel", "One piece of corn"},
+      {"kerala", "The Indian state of backwaters"},
+      {"kheer", "A sweet Indian rice pudding"},
+      {"kiosk", "A small shop on the street"},
+      {"knock", "To tap on a door"},
+      {"label", "A sticker with a name on it"},
+      {"lagoon", "Calm sea water behind a reef"},
+      {"large", "Very big"},
+      {"lassi", "A cool drink made from curd"},
+      {"launch", "To send a rocket up"},
+      {"league", "The IPL is one"},
+      {"leash", "You hold it when walking the dog"},
+      {"legend", "A very old famous story"},
+      {"lentil", "Dal is made from it"},
+      {"level", "A stage in a game"},
+      {"lever", "You pull it to work a machine"},
+      {"light", "A bulb gives this"},
+      {"lilac", "A pale purple flower"},
+      {"linen", "A cool cloth for summer"},
+      {"liquid", "Milk and oil are this, not solid"},
+      {"liver", "An organ that cleans your blood"},
+      {"llama", "A woolly animal from Peru that spits"},
+      {"lobby", "The entrance hall of a hotel"},
+      {"locker", "You keep your things in it at school"},
+      {"locket", "A tiny photo hangs in it around your neck"},
+      {"lorry", "A big truck in Britain"},
+      {"lounge", "You wait here at the airport"},
+      {"loyal", "Always true to friends"},
+      {"lucky", "Having good fortune"},
+      {"lumber", "Wood cut for building"},
+      {"lyric", "The words of a song"},
+      {"madam", "A polite word for a lady"},
+      {"maggot", "A baby fly"},
+      {"maiden", "A cricket over with no runs"},
+      {"major", "An army officer"},
+      {"mammal", "A whale is this, not a fish"},
+      {"manga", "Japanese comics"},
+      {"manual", "A book that explains how to use something"},
+      {"maple", "Its leaf is on the Canadian flag"},
+      {"marsh", "Soft wet land"},
+      {"mascot", "An animal or doll that stands for a team"},
+      {"mason", "He builds walls with bricks"},
+      {"match", "A game, or a stick that makes fire"},
+      {"maths", "The subject with sums"},
+      {"mayor", "The head of a city"},
+      {"medic", "A doctor in the army"},
+      {"member", "One person in a club"},
+      {"memory", "What you use to remember"},
+      {"mercy", "Kindness to an enemy"},
+      {"merit", "A certificate for good work"},
+      {"messy", "Not tidy"},
+      {"mexico", "The country of tacos"},
+      {"middle", "Between the start and the end"},
+      {"midday", "Twelve in the afternoon"},
+      {"miner", "He digs for coal"},
+      {"minus", "The sign for taking away"},
+      {"mister", "The long form of Mr"},
+      {"mitten", "A warm glove without fingers"},
+      {"mixer", "A kitchen machine for smoothies and chutney"},
+      {"mobile", "A phone you carry with you"},
+      {"model", "A small copy of a plane, or a fashion star"},
+      {"modern", "New, not old"},
+      {"moist", "A little wet"},
+      {"molar", "A big tooth at the back"},
+      {"moose", "A huge deer with wide horns"},
+      {"mosaic", "A picture made of tiny tiles"},
+      {"motel", "A place to sleep beside the highway"},
+      {"motor", "It turns the wheels of a machine"},
+      {"mount", "To get up on a horse"},
+      {"muddy", "Like a field after rain"},
+      {"muffin", "A small cake in a paper cup"},
+      {"mummy", "A wrapped body in a pyramid"},
+      {"mutton", "The meat of a goat or sheep"},
+      {"mysore", "The city with a famous palace and silk sarees"},
+      {"napkin", "You wipe your mouth with it"},
+      {"narrow", "Not wide"},
+      {"nature", "Trees, rivers and animals"},
+      {"nephew", "Your brother's son"},
+      {"nickel", "A silver metal, or an American coin"},
+      {"niece", "Your sister's daughter"},
+      {"ninja", "A secret fighter in black clothes"},
+      {"ninety", "Ten less than a hundred"},
+      {"noise", "A loud unpleasant sound"},
+      {"normal", "Usual, not strange"},
+      {"north", "A compass needle points this way"},
+      {"notice", "A paper pinned on a board"},
+      {"nugget", "A lump of gold, or a bite of chicken"},
+      {"nylon", "A strong man-made thread"},
+      {"oasis", "Water and palm trees in the desert"},
+      {"object", "Any thing you can touch"},
+      {"olive", "A small green fruit used for oil"},
+      {"opera", "A play where everything is sung"},
+      {"option", "One of the things you can choose"},
+      {"organ", "The heart is one"},
+      {"oriole", "A bright golden bird"},
+      {"outfit", "A set of clothes"},
+      {"oxygen", "The gas we need to breathe"},
+      {"paddle", "You row a small boat with it"},
+      {"parade", "Soldiers march in it on Republic Day"},
+      {"pardon", "You say this if you didn't hear"},
+      {"parent", "A mother or father"},
+      {"patch", "It covers a hole in trousers"},
+      {"patrol", "Police do this around the streets"},
+      {"pause", "To stop a video for a moment"},
+      {"peace", "The opposite of war"},
+      {"pebble", "A small smooth stone"},
+      {"people", "Men, women and children"},
+      {"pillar", "It holds up a big building"},
+      {"piston", "It moves up and down in an engine"},
+      {"pitch", "Cricket is played on this strip"},
+      {"plain", "Without any pattern"},
+      {"plaza", "An open square in a city"},
+      {"pluto", "It used to be the ninth planet"},
+      {"poetry", "Writing that often rhymes"},
+      {"point", "The sharp end of something"},
+      {"polish", "It makes your shoes shine"},
+      {"pollen", "Bees carry it between flowers"},
+      {"porter", "He carries bags at the station"},
+      {"poster", "A big picture on the wall"},
+      {"potter", "He makes clay pots"},
+      {"pouch", "A kangaroo carries its baby in it"},
+      {"pound", "The money of Britain"},
+      {"prawn", "A small sea animal you can eat"},
+      {"prayer", "You say it in a temple or church"},
+      {"press", "To push a button"},
+      {"price", "How much something costs"},
+      {"pride", "A group of lions"},
+      {"priest", "He leads prayers"},
+      {"prime", "A number like 7 or 11"},
+      {"print", "To put words on paper by machine"},
+      {"proof", "It shows something is true"},
+      {"proud", "How parents feel when you win"},
+      {"public", "Open to everybody"},
+      {"pulse", "You feel it on your wrist"},
+      {"punch", "A hit with the fist"},
+      {"puppet", "A doll moved with strings"},
+      {"quack", "The sound a duck makes"},
+      {"quarry", "Stone is dug out here"},
+      {"quilt", "A thick warm bed cover"},
+      {"quiet", "With no noise"},
+      {"quiver", "A bag for arrows"},
+      {"quote", "To repeat someone's words"},
+      {"radar", "It finds planes in the sky"},
+      {"ranger", "He protects a forest"},
+      {"ranch", "A big cattle farm in America"},
+      {"rapid", "Quick, like a river rushing over rocks"},
+      {"raven", "A big black bird"},
+      {"razor", "You shave with it"},
+      {"reader", "A person who loves books"},
+      {"rebel", "He fights against the king"},
+      {"recipe", "It tells you how to cook a dish"},
+      {"record", "The best ever result"},
+      {"refund", "You get your money back"},
+      {"relax", "To rest and feel calm"},
+      {"rescue", "To save someone from danger"},
+      {"result", "You wait for it after an exam"},
+      {"rhyme", "Cat and hat do this"},
+      {"ribbon", "You tie it in your hair or on a gift"},
+      {"rifle", "A long gun"},
+      {"ripple", "A tiny wave on a pond"},
+      {"ritual", "A set of holy actions"},
+      {"rival", "The person you compete with"},
+      {"roast", "To cook in an oven"},
+      {"rocky", "Covered in stones"},
+      {"rotten", "Gone bad, like old eggs"},
+      {"route", "The way from one place to another"},
+      {"royal", "About a king and queen"},
+      {"russia", "The biggest country in the world"},
+      {"saddle", "You sit on it on a horse"},
+      {"safari", "A trip to see wild animals"},
+      {"saint", "A very holy person"},
+      {"sample", "A small bit to try"},
+      {"sauce", "You pour it on pasta"},
+      {"sauna", "A very hot wooden room"},
+      {"scale", "It shows how heavy you are"},
+      {"scene", "One part of a film"},
+      {"scent", "A nice smell"},
+      {"score", "How many runs or goals you have"},
+      {"scout", "He camps, ties knots and helps people"},
+      {"scream", "A loud cry of fear"},
+      {"screw", "You turn it to join wood"},
+      {"script", "The written words of a film"},
+      {"sculpt", "To make a statue"},
+      {"sector", "One part of a city like Noida"},
+      {"seesaw", "One child goes up, the other goes down"},
+      {"senior", "Older or higher in rank"},
+      {"sesame", "Til seeds, on a burger bun"},
+      {"shake", "A thick milk drink"},
+      {"shape", "A circle or a square is one"},
+      {"share", "To give a part to others"},
+      {"shave", "To remove a beard"},
+      {"shiny", "Like new metal"},
+      {"shine", "What the sun does"},
+      {"shock", "What you get from a bare wire"},
+      {"short", "Not tall"},
+      {"shout", "To speak very loudly"},
+      {"sickle", "A curved blade for cutting crops"},
+      {"siege", "An army surrounds a castle in this"},
+      {"simple", "Easy to do"},
+      {"siren", "An ambulance makes this sound"},
+      {"sixer", "The ball flies over the boundary"},
+      {"sixty", "Seconds in a minute"},
+      {"skate", "To glide on ice"},
+      {"sketch", "A quick pencil drawing"},
+      {"slice", "One piece of bread or pizza"},
+      {"slide", "Children go down it in the park"},
+      {"slope", "The side of a hill"},
+      {"sloth", "The slowest animal in the trees"},
+      {"small", "Tiny, not big"},
+      {"smart", "Clever"},
+      {"snowy", "Like the Himalayas in winter"},
+      {"social", "Fond of meeting people"},
+      {"solid", "Ice is this, water is not"},
+      {"sound", "You hear it"},
+      {"spade", "A black card shape, or a garden tool"},
+      {"spark", "A tiny bit of fire"},
+      {"speak", "To talk"},
+      {"speed", "How fast you go"},
+      {"spell", "A witch casts it"},
+      {"spike", "A sharp metal point"},
+      {"spiral", "The shape of a snail's shell"},
+      {"spirit", "A ghost"},
+      {"splash", "The sound of jumping into a pool"},
+      {"sport", "Tennis or football"},
+      {"sprint", "A short, very fast run"},
+      {"sprout", "A baby plant coming from a seed"},
+      {"stable", "Horses sleep here"},
+      {"staff", "All the workers of a company"},
+      {"stage", "Actors stand on this"},
+      {"staple", "It holds papers together"},
+      {"start", "To begin"},
+      {"starve", "To have no food at all"},
+      {"state", "Goa is India's smallest one"},
+      {"sticky", "Like glue or honey"},
+      {"sting", "What a bee does"},
+      {"stone", "A small piece of rock"},
+      {"stool", "A seat with no back"},
+      {"stove", "You cook on it"},
+      {"straw", "You drink juice through it"},
+      {"strike", "Workers do this when they stop work"},
+      {"studio", "Songs are recorded here"},
+      {"submit", "To hand in your homework"},
+      {"sultan", "A Muslim king"},
+      {"surfer", "He rides the waves on a board"},
+      {"sushi", "Japanese rice and raw fish"},
+      {"swamp", "Wet land where crocodiles live"},
+      {"sweat", "It drips when you run in the heat"},
+      {"sweep", "To clean with a jhadu"},
+      {"swing", "It goes back and forth in the park"},
+      {"symbol", "A sign, like the one for rupees"},
+      {"syrup", "It is poured on pancakes"},
+      {"system", "The sun and its planets make a solar one"},
+      {"tackle", "To stop a football player"},
+      {"talent", "A natural skill"},
+      {"target", "You aim at this"},
+      {"tattoo", "A picture inked into the skin"},
+      {"teapot", "You pour a hot drink from it"},
+      {"tease", "To make fun of someone"},
+      {"temper", "You lose it when you get angry"},
+      {"tender", "Soft and easy to chew"},
+      {"thick", "Not thin"},
+      {"thigh", "The top part of your leg"},
+      {"thread", "It goes through a needle"},
+      {"tidal", "A kind of wave caused by the moon"},
+      {"timber", "Shouted when a tree falls"},
+      {"title", "The name of a book"},
+      {"toast", "Crispy brown bread"},
+      {"topic", "What an essay is about"},
+      {"total", "The answer when you add up"},
+      {"touch", "To feel with your fingers"},
+      {"tough", "Hard and strong"},
+      {"track", "Trains run on it"},
+      {"trade", "Buying and selling"},
+      {"trail", "A path in the forest"},
+      {"tribe", "A group living together in the jungle"},
+      {"trick", "A magician does it"},
+      {"tricky", "Hard to solve"},
+      {"triple", "Three times"},
+      {"troll", "It hides under a bridge in stories"},
+      {"truth", "Not a lie"},
+      {"trunk", "An elephant's long nose"},
+      {"tunic", "A long loose top"},
+      {"tuxedo", "A man's black suit for a big party"},
+      {"twist", "To turn around and around"},
+      {"udder", "A cow's milk comes from here"},
+      {"united", "Joined together, like Manchester's team"},
+      {"upset", "Sad and worried"},
+      {"urban", "In the city"},
+      {"usher", "He shows you to your seat"},
+      {"vacuum", "A machine that sucks up dust"},
+      {"valve", "It lets air into a tyre"},
+      {"vanish", "To disappear"},
+      {"velvet", "A soft, rich cloth"},
+      {"vendor", "A person selling on the street"},
+      {"verse", "One part of a song or poem"},
+      {"vessel", "A ship, or a cooking pot"},
+      {"viking", "A sea warrior in a horned helmet"},
+      {"villa", "A big holiday house"},
+      {"virus", "It gives you a cold"},
+      {"visit", "To go and see someone"},
+      {"vision", "Being able to see"},
+      {"voice", "You sing with it"},
+      {"voter", "He or she helps choose the government"},
+      {"waffle", "A crisp cake with little squares"},
+      {"wagon", "A cart pulled by horses"},
+      {"waist", "You wear a belt around it"},
+      {"walrus", "A sea animal with two long tusks"},
+      {"warden", "He or she runs a hostel"},
+      {"wasabi", "Hot green paste eaten in Japan"},
+      {"washer", "It cleans clothes"},
+      {"wealth", "A lot of money"},
+      {"weasel", "A small thin animal that steals eggs"},
+      {"weight", "You check it on a scale"},
+      {"whisk", "You beat eggs with it"},
+      {"whisky", "A strong drink from Scotland"},
+      {"wicked", "Very bad, like a stepmother in stories"},
+      {"widow", "Her husband has died"},
+      {"width", "How wide something is"},
+      {"willow", "Cricket bats are made from this tree"},
+      {"wisdom", "Old people have a lot of it"},
+      {"wolves", "They howl in a pack"},
+      {"woman", "A grown-up girl"},
+      {"wooden", "Like a table made from a tree"},
+      {"worker", "Someone doing a job"},
+      {"world", "All the countries together"},
+      {"worry", "To think about bad things"},
+      {"wound", "A cut on the body"},
+      {"wrong", "Not right"},
+      {"yeast", "It makes bread rise"},
+      {"yodel", "To sing like a Swiss mountain man"},
+      {"young", "Not old"},
+      {"youth", "The time when you are a teenager"},
+      {"zigzag", "A line that turns left and right"},
+      {"zombie", "A walking dead person"},
+      {"zodiac", "Leo and Virgo are signs of this"},
+      {"bronco", "A wild horse in a rodeo"},
+      {"chilli", "A small red thing that burns your mouth"},
+      {"cumin", "Jeera in English"},
+      {"paddy", "Rice still growing in the field"},
+      {"ganges", "The holy river of Varanasi"},
+      {"jaipur", "The Pink City of Rajasthan"},
+      {"punjab", "The state with the Golden Temple"},
+      {"sikkim", "A small Indian state in the Himalayas"},
+      {"gandhi", "He is on every Indian banknote"},
+      {"ganesh", "The god with an elephant's head"},
+      {"raita", "Curd with cucumber, eaten with biryani"},
+      {"barfi", "A square Indian milk sweet"},
+      {"laddu", "A round yellow sweet for celebrations"},
+      {"peepal", "The holy tree Buddha sat under"},
+      {"bindi", "A dot worn on the forehead"},
+      {"henna", "It colours hands at a wedding"},
   };
 
-  /** Break: 5 sums (number keypad), then 3 slide-the-letters words with hints and unlimited tries, then continue.
-   *  solved[0] = questions already answered; the caller keeps it, so a break that closes and reopens carries on.
-   *  No open-ended typing, so it can't be bypassed by mashing random letters. */
+  /** Break: 5 sums (number keypad), 2 slide-the-letters words with hints, 2 memory numbers to type backwards, then continue.
+   *  solved[0] = questions already answered, solved[1] = which sums are difficult (one bit each); the caller keeps both,
+   *  so a break that closes and reopens carries on. No open-ended typing, so it can't be bypassed by mashing random letters. */
   static View breakView(Context c, int[] solved, Consumer<Integer> done, Runnable home) {
     LinearLayout root = column(c);
     Random rnd = new Random();
@@ -475,11 +1122,36 @@ final class BreakScreen {
     TextView title = Ui.text(c, "Time for a short break.", 32, Ui.NUM, Ui.TEXT);
     root.addView(title, Ui.lp(-1, -2, Ui.dp(c, 6)));
 
-    root.addView(Ui.label(c, "Quick questions"), Ui.lp(-1, -2, Ui.dp(c, 30)));
+    if (solved[0] == 0) solved[1] = hardSums(rnd);
+    TextView kind = Ui.label(c, "Quick questions");
+    root.addView(kind, Ui.lp(-1, -2, Ui.dp(c, 30)));
     TextView q = Ui.text(c, "", 44, Ui.NUM, Ui.TEXT);
     root.addView(q, Ui.lp(-1, -2, Ui.dp(c, 4)));
     TextView qn = Ui.text(c, "", 13, Ui.MED, Ui.MUTED);
     root.addView(qn);
+    // Memory question: what to do, the number (shown for a few seconds), and the button that shows it.
+    TextView memo = Ui.text(c, "", 17, Ui.BODY, Ui.TEXT);
+    memo.setVisibility(View.GONE);
+    root.addView(memo, Ui.lp(-1, -2, Ui.dp(c, 12)));
+    TextView number = Ui.text(c, "", 62, Ui.NUM, Ui.TEXT);
+    number.setGravity(Gravity.CENTER);
+    number.setMaxLines(1);
+    number.setPadding(0, Ui.dp(c, 44), 0, Ui.dp(c, 44));
+    number.setVisibility(View.GONE);
+    root.addView(Ui.glass(number, 26, 0), Ui.lp(-1, -2, Ui.dp(c, 30)));
+    View bar = new View(c);   // runs out while the number shows
+    bar.setBackground(Ui.shape(Ui.AMBER, 0, Ui.dp(c, 2), 0));
+    bar.setPivotX(0);
+    bar.setVisibility(View.GONE);
+    root.addView(bar, Ui.lp(-1, Ui.dp(c, 4), Ui.dp(c, 24)));
+    TextView left = Ui.text(c, "", 16, Ui.MED, Ui.AMBER);
+    left.setGravity(Gravity.CENTER);
+    left.setVisibility(View.GONE);
+    root.addView(left, Ui.lp(-1, -2, Ui.dp(c, 16)));
+    TextView reveal = Ui.pill(c, "", Ui.AMBER, true);
+    reveal.setVisibility(View.GONE);
+    root.addView(reveal, Ui.lp(-1, -2, Ui.dp(c, 22)));
+
     LinearLayout row = new LinearLayout(c);
     row.setGravity(Gravity.CENTER_VERTICAL);
     EditText ans = field(c);
@@ -523,20 +1195,57 @@ final class BreakScreen {
     };
     Wheel[] wheel = new Wheel[1];
     TextView hint = Ui.pill(c, "Hint: show a letter", Ui.AMBER, false);
+    InputMethodManager keys = c.getSystemService(InputMethodManager.class);
+    Consumer<Boolean> memory = wrong -> {   // before the number is shown; after a wrong answer a new number comes
+      keys.hideSoftInputFromWindow(ans.getWindowToken(), 0);
+      kind.setText("MEMORY");
+      title.setVisibility(View.GONE); puzzle.setVisibility(View.GONE); row.setVisibility(View.GONE);
+      q.setText(wrong ? "Not that one." : "Ready?");
+      q.setTextColor(wrong ? Ui.RED : Ui.TEXT);
+      memo.setText(wrong ? "Here comes a new number.\nTry as many times as you like."
+          : "You will see " + DIGITS + " digits for " + SHOW_SECONDS + " seconds.\nThen type them backwards.");
+      reveal.setText(wrong ? "Show a new number" : "Show the number");
+      memo.setVisibility(View.VISIBLE); reveal.setVisibility(View.VISIBLE);
+    };
+    reveal.setOnClickListener(v -> {
+      String shownNumber = digits(rnd);
+      target[0] = new StringBuilder(shownNumber).reverse().toString();
+      for (View x : new View[]{q, memo, reveal, go, leave}) x.setVisibility(View.GONE);
+      number.setText(shownNumber);
+      number.setVisibility(View.VISIBLE); bar.setVisibility(View.VISIBLE); left.setVisibility(View.VISIBLE);
+      bar.setScaleX(1);
+      bar.animate().scaleX(0).setDuration(SHOW_SECONDS * 1000L).setInterpolator(new android.view.animation.LinearInterpolator()).start();
+      new Runnable() {
+        int s = SHOW_SECONDS;
+        public void run() {
+          if (s < SHOW_SECONDS && !root.isAttachedToWindow()) return;   // the page closed meanwhile
+          if (s > 0) { left.setText(s + (s == 1 ? " second left" : " seconds left")); s--; root.postDelayed(this, 1000); return; }
+          number.setVisibility(View.GONE); bar.setVisibility(View.GONE); left.setVisibility(View.GONE);
+          number.setText("");
+          q.setText("Now backwards"); q.setTextColor(Ui.TEXT);
+          memo.setText("Start with the last digit.");
+          for (View x : new View[]{q, memo, row, go, leave}) x.setVisibility(View.VISIBLE);
+          ans.setText("");
+          ans.requestFocus();
+          keys.showSoftInput(ans, 0);
+        }
+      }.run();
+    });
     Runnable next = () -> {
-      if (solved[0] >= QUESTIONS) { q.setText("All done ✓"); q.setTextColor(Ui.GREEN); qn.setText(""); row.setVisibility(View.GONE); puzzle.setVisibility(View.GONE); update.run(); return; }
+      if (solved[0] >= QUESTIONS) { q.setText("All done ✓"); q.setTextColor(Ui.GREEN); qn.setText(""); row.setVisibility(View.GONE); puzzle.setVisibility(View.GONE); memo.setVisibility(View.GONE); keys.hideSoftInputFromWindow(ans.getWindowToken(), 0); update.run(); return; }
       if (solved[0] < MATH_QUESTIONS) {
-        int[] m = sum(rnd);
+        int[] m = (solved[1] >> solved[0] & 1) == 1 ? hardSum(rnd) : sum(rnd);
         target[0] = String.valueOf(m[0] + m[1]);
         q.setText(m[0] + (m[1] < 0 ? " − " : " + ") + Math.abs(m[1]) + " = ?");
-      } else {
+      } else if (solved[0] >= MATH_QUESTIONS + WORD_QUESTIONS) memory.accept(false);
+      else {
         if (puzzle.getVisibility() != View.VISIBLE) {   // sums finished: swap the answer box and keypad for the letters
-          c.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(ans.getWindowToken(), 0);
+          keys.hideSoftInputFromWindow(ans.getWindowToken(), 0);
           title.setVisibility(View.GONE);
           row.setVisibility(View.GONE);
           puzzle.setVisibility(View.VISIBLE);
         }
-        String word = Core.store(c).nextWord(clues.keySet());
+        String word = Core.store(c).nextWord(Core.now(c), clues.keySet());
         target[0] = word.toUpperCase(Locale.ROOT);
         List<String> ch = Arrays.asList(target[0].split(""));
         do Collections.shuffle(ch, rnd); while (String.join("", ch).equals(target[0]));
@@ -551,7 +1260,7 @@ final class BreakScreen {
       update.run();
     };
     wheel[0] = new Wheel(c, w -> q.setText(w.isEmpty() ? slots(target[0], shown[0]) : String.join(" ", w.split(""))), w -> {
-      if (w.equals(target[0])) { Core.store(c).wordDone(Core.now(c)); solved[0]++; next.run(); return; }
+      if (w.equals(target[0])) { solved[0]++; next.run(); return; }
       q.setText(slots(target[0], shown[0]));
       if (w.length() > 1) { note.setText("Not that one. Try again, or tap Hint."); Ui.shake(q); }
     });
@@ -563,6 +1272,7 @@ final class BreakScreen {
     puzzle.addView(hint, Ui.lp(-2, -2, Ui.dp(c, 14)));
     check.setOnClickListener(v -> {
       if (ans.getText().toString().trim().equals(target[0])) { solved[0]++; ans.setText(""); next.run(); }
+      else if (solved[0] >= MATH_QUESTIONS) memory.accept(true);
       else { ans.setText(""); Ui.shake(ans); }
     });
     go.setOnClickListener(v -> { if (go.isEnabled()) done.accept(QUESTIONS); });
@@ -577,6 +1287,26 @@ final class BreakScreen {
     if (rnd.nextBoolean()) return new int[]{10 + rnd.nextInt(50), 10 + rnd.nextInt(40)};
     int a = 30 + rnd.nextInt(60);
     return new int[]{a, -(10 + rnd.nextInt(a - 19))};
+  }
+
+  /** A 3-digit number and a 2-digit one, always with a carry or a borrow in the last digit (347 + 86, 412 − 78). */
+  static int[] hardSum(Random rnd) {
+    boolean plus = rnd.nextBoolean();
+    int a, b;
+    do { a = 100 + rnd.nextInt(800); b = 11 + rnd.nextInt(89); } while (plus ? a % 10 + b % 10 < 10 : a % 10 >= b % 10);
+    return new int[]{a, plus ? b : -b};
+  }
+  /** Which of the sums are difficult, one bit each. */
+  static int hardSums(Random rnd) {
+    int bits = 0;
+    while (Integer.bitCount(bits) < HARD_SUMS) bits |= 1 << rnd.nextInt(MATH_QUESTIONS);
+    return bits;
+  }
+  /** Digits to remember; never the same forwards and backwards. */
+  static String digits(Random rnd) {
+    StringBuilder b = new StringBuilder();
+    while (b.length() < DIGITS) b.append(rnd.nextInt(10));
+    return new StringBuilder(b).reverse().toString().contentEquals(b) ? digits(rnd) : b.toString();
   }
 
   /** "B O _ _ _ _": the first `shown` letters, blanks for the rest. */

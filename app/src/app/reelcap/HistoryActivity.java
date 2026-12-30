@@ -77,7 +77,7 @@ public class HistoryActivity extends Activity {
       top.addView(Ui.text(this, Core.clock(e.wall), 20, Ui.NUM, Ui.TEXT), new LinearLayout.LayoutParams(0, -2, 1));
       top.addView(Ui.text(this, "task " + Core.mmss(e.taskMs), 13, Ui.MED, Ui.GREEN));
       more.addView(top, Ui.lp(-1, -2, dp(16)));
-      more.addView(Ui.text(this, "After " + Math.round(e.watchedMs / (double) Store.MIN) + " min of watching · " + e.questions + " sums",
+      more.addView(Ui.text(this, "After " + Math.round(e.watchedMs / (double) Store.MIN) + " min of watching · " + e.questions + " questions",
           13, Ui.BODY, Ui.MUTED), Ui.lp(-1, -2, dp(2)));
       if (!e.summary.isEmpty()) {   // older entries (before the summary box was removed) still show what they wrote
         TextView body = Ui.text(this, e.summary, 15, Ui.BODY, Ui.TEXT);

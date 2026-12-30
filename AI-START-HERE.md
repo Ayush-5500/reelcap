@@ -1,6 +1,6 @@
 # ReelCap: instructions for an AI coding assistant
 
-You are continuing **ReelCap**, an offline Android app that limits Reels/Shorts scrolling (latest version 6.3, versionCode 16). The owner is not a programmer: explain in plain words, decide small things yourself, and ask only about real choices.
+You are continuing **ReelCap**, an offline Android app that limits Reels/Shorts scrolling (latest version 6.4, versionCode 17). The owner is not a programmer: explain in plain words, decide small things yourself, and ask only about real choices.
 
 Read this file, then `README.md`.
 
@@ -27,4 +27,4 @@ cd app
 .\build.ps1 -KeyStore <your.jks> -KsPass <password> -SecretFile <your-secret.txt> -VersionCode <n> -VersionName "<x.y>"
 ```
 
-Run `test/StoreTest.java` after any change to `Store.java`, `test/GateTest.java` after `Gate.java`, and `test/WheelTest.java` (with android.jar on the classpath) after `Wheel.java` or the word list. For a new version, raise both `VersionCode` and `VersionName`.
+Run `test/StoreTest.java` after any change to `Store.java`, `test/GateTest.java` after `Gate.java`, and `test/WheelTest.java` (with android.jar on the classpath) after `Wheel.java` or the word list, and `test/BreakTest.java` (same classpath) after the sums or the memory question. For a new version, raise both `VersionCode` and `VersionName`.

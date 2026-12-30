@@ -47,8 +47,11 @@ public class SettingsActivity extends Activity {
         new Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())));
     battery = perm("Background running", "Keeps counting with the screen locked",
         v -> startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()))));
-    media = perm("Skip long-form videos", "Optional: don't count non-Reel videos", v -> startActivity(
+    media = perm("Skip long videos", "Normal YouTube videos, Instagram over 3:20", v -> startActivity(
         new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+    TextView ver = Ui.text(this, "ReelCap version " + version(), 14, Ui.BODY, Ui.MUTED);
+    ver.setGravity(android.view.Gravity.CENTER);
+    root.addView(ver, Ui.lp(-1, -2, dp(24)));
     for (int i = 0; i < root.getChildCount(); i++) Ui.enter(root.getChildAt(i), 25L * i);
   }
 
@@ -119,6 +122,11 @@ public class SettingsActivity extends Activity {
     View deco = dlg.getWindow().getDecorView();
     dlg.getWindow().setBackgroundDrawable(new android.graphics.drawable.InsetDrawable(Glass.on(deco, dp(28), 0), dp(16)));
     dlg.show();
+  }
+
+  String version() {
+    try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+    catch (android.content.pm.PackageManager.NameNotFoundException e) { return "?"; }
   }
 
   void panel(String name, int top) {

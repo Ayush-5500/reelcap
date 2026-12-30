@@ -26,7 +26,7 @@ public class WatchService extends Service {
   static final long TICK = 3000;
   // Reels/Shorts are always short; anything clearly longer is a long-form video, which the user doesn't want
   // counted. Needs the optional "Notification access" permission (MediaListener) to read the playing length.
-  static final long LONG_FORM_MS = 200_000;
+  static final long LONG_FORM_MS = 200_000, LONG_FORM_YT_MS = 150_000;
   static final long LONG_HOLD_MS = 2_000;   // a long video stays "long" through a short gap in what the app reports
   final Gate gate = new Gate();
   boolean adPlaying;        // YouTube reports ads as playing but not seekable (seen on the user's phone, 2026-12-27)
@@ -39,7 +39,7 @@ public class WatchService extends Service {
   boolean cleared;          // the user hid or swiped the timer away; stay quiet until they leave the app and come back
   View cover;               // the break / hour-limit screen while shown
   boolean coverIsBreak;
-  final int[] solved = new int[1];   // questions answered in the current break, kept if its screen closes for a moment
+  final int[] solved = new int[2];   // questions answered in the current break and which sums are difficult, kept if its screen closes for a moment
   long coverShownAt;
 
   /** The system's on/off switch for the "ReelCap is on" notice. */
@@ -147,6 +147,12 @@ public class WatchService extends Service {
     lastQuery = end;
   }
 
+  /** For a video the app reports as playing. YouTube reports every normal video, even of 19 s, as playing and seekable;
+   *  its Shorts report "nothing playing" and never get here (seen on the user's phone, 2026-12-30). */
+  static boolean longVideo(boolean youtube, boolean seekable, long len) {
+    return youtube ? seekable || len > LONG_FORM_YT_MS : len > LONG_FORM_MS;
+  }
+
   /** True if a known long video (not a Reel/Short) is the one currently playing. Fails open (assumes a Reel)
    *  when the permission isn't granted or the app doesn't report a length. */
   boolean longFormPlaying() {
@@ -164,8 +170,9 @@ public class WatchService extends Service {
         int state = st == null ? -1 : st.getState();
         log.append(fg).append(" state=").append(state).append(" len=").append(len / 1000).append("s actions=").append(st == null ? 0 : st.getActions()).append("; ");
         if ((state == PlaybackState.STATE_PLAYING || state == PlaybackState.STATE_BUFFERING) && st != null) {
-          if (len > LONG_FORM_MS) isLong = true;
-          else if ((st.getActions() & PlaybackState.ACTION_SEEK_TO) == 0) adPlaying = true;
+          boolean yt = YT.equals(fg), seekable = (st.getActions() & PlaybackState.ACTION_SEEK_TO) != 0;
+          if (longVideo(yt, seekable, len)) isLong = true;
+          else if (!seekable) adPlaying = true;
         }
       }
     } catch (SecurityException e) { log.append("listener not bound"); }
