@@ -77,6 +77,16 @@ public class StoreTest {
       }
     }
     check(true, "words: crossed off when shown, no repeat until all are used, kept across a restart");
+    // real list size, across the refill: nothing comes back within 100 words
+    java.util.List<String> big = new java.util.ArrayList<>(), got = new java.util.ArrayList<>();
+    for (int i = 0; i < 300; i++) big.add("w" + i);
+    for (int i = 0; i < 1000; i++) {
+      if (i % 50 == 0) ws = new Store(wf, key);
+      String w1 = ws.nextWord(t0, big);
+      if (got.subList(Math.max(0, i - 100), i).contains(w1)) throw new AssertionError("word came back too soon: " + w1);
+      got.add(w1);
+    }
+    check(true, "words: none comes back within 100 words, also when the list starts over");
     check(ws.nextWord(t0, java.util.Arrays.asList("zebra")).equals("zebra"), "words: ones no longer in the list are dropped");
     System.out.println("ALL PASSED");
   }

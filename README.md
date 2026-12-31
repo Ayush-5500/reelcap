@@ -4,7 +4,7 @@
 
 *An offline Android app that makes you take a break from Reels and Shorts.*
 
-### [⬇ Download ReelCap 6.4 (APK)](https://github.com/Ayush-5500/reelcap/releases/latest/download/ReelCap_v6.4-demo.apk)
+### [⬇ Download ReelCap 6.5 (APK)](https://github.com/Ayush-5500/reelcap/releases/latest/download/ReelCap_v6.5-demo.apk)
 
 No account · No internet permission · Nothing ever leaves your phone
 
@@ -21,7 +21,7 @@ No account · No internet permission · Nothing ever leaves your phone
 
 ## What it does
 - Watches for Instagram and YouTube being open on screen, with a video actually playing.
-- After 10 minutes of continuous watching: a full-screen break. Answer 9 questions before you can continue: 5 sums (2 easy like 38 + 27, 3 harder like 347 + 86), 2 words out of 1,143 to spell by sliding through a ring of letters (each has a clue and a hint button), and 2 memory questions (a 6-digit number shows for 4 seconds, then you type it backwards).
+- After 10 minutes of continuous watching: a full-screen break. Answer 9 questions before you can continue: 5 easy sums (like 38 + 27 or 62 − 35), 2 words out of 1,143 to spell by sliding through a ring of letters (each has a clue and a hint button), and 2 memory questions (a 6-digit number shows for 4 seconds, then you type it in the same order).
 - A hard cap per hour (45 minutes by default), after which it blocks you until the hour rolls over.
 - Being away for a few minutes starts a fresh run.
 - History, folded one row per day. Settings for the break timing and hourly cap.
@@ -52,12 +52,12 @@ keytool -genkeypair -keystore my-key.jks -storepass <pick one> -keypass <same> -
 
 # 3. Build (needs JDK 17 and Android SDK build-tools 36 + platform android-36)
 cd app
-.\build.ps1 -KeyStore my-key.jks -KsPass <your password> -SecretFile my-secret.txt -VersionCode 1 -VersionName "6.4"
+.\build.ps1 -KeyStore my-key.jks -KsPass <your password> -SecretFile my-secret.txt -VersionCode 1 -VersionName "6.5"
 ```
 Keep `my-secret.txt` and `my-key.jks` somewhere private and back them up — losing the key means you can't install an update over the old app; losing the secret means the laptop unlock tool in `unlock-tool/` stops matching your phone.
 
 ## Notes
-- **"Skip long videos"** relies on what Instagram/YouTube report about the current video through Android's media-session API. Logs from the real YouTube app showed that normal videos report "playing" and seekable, ads report "playing" but not seekable, and Shorts report "nothing playing", which is how ReelCap tells them apart. The YouTube rule in 6.4 has only been checked with automatic tests, not end to end with the real app. The timer has sometimes been seen running on a long video until the video is reopened; the cause is not known. A video ad on YouTube's home page that plays for over 30 seconds still counts. If it doesn't skip a long video for you, that permission isn't giving ReelCap what it needs, and the feature can't work this way on your phone.
+- **"Skip long videos"** relies on what Instagram/YouTube report about the current video through Android's media-session API. Logs from the real YouTube app showed that normal videos report "playing" and seekable, ads report "playing" but not seekable, and Shorts report "nothing playing", which is how ReelCap tells them apart. The YouTube rule (since 6.4) has only been checked with automatic tests, not end to end with the real app. The timer has sometimes been seen running on a long video until the video is reopened; the cause is not known. A video ad on YouTube's home page that plays for over 30 seconds still counts. If it doesn't skip a long video for you, that permission isn't giving ReelCap what it needs, and the feature can't work this way on your phone.
 - Browsers aren't counted at all (the app can't see a URL without Accessibility, so it can't tell a Reels-shaped page from anything else).
 - No login, no ads, no analytics, no network calls of any kind.
 

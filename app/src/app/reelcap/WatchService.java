@@ -39,7 +39,7 @@ public class WatchService extends Service {
   boolean cleared;          // the user hid or swiped the timer away; stay quiet until they leave the app and come back
   View cover;               // the break / hour-limit screen while shown
   boolean coverIsBreak;
-  final int[] solved = new int[2];   // questions answered in the current break and which sums are difficult, kept if its screen closes for a moment
+  final int[] solved = new int[1];   // questions answered in the current break, kept if its screen closes for a moment
   long coverShownAt;
 
   /** The system's on/off switch for the "ReelCap is on" notice. */

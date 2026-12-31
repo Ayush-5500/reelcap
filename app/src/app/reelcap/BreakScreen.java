@@ -10,7 +10,7 @@ import java.util.function.Consumer;
 
 /** The full-screen covers the watcher puts over Instagram / YouTube. */
 final class BreakScreen {
-  static final int MATH_QUESTIONS = 5, HARD_SUMS = 3, WORD_QUESTIONS = 2, MEMORY_QUESTIONS = 2,
+  static final int MATH_QUESTIONS = 5, WORD_QUESTIONS = 2, MEMORY_QUESTIONS = 2,
       QUESTIONS = MATH_QUESTIONS + WORD_QUESTIONS + MEMORY_QUESTIONS;
   static final int DIGITS = 6, SHOW_SECONDS = 4;   // memory question
   // 5 or 6 letters only: with 7, sliding past a letter in the ring would pick it up by mistake (see Wheel.hit).
@@ -1112,9 +1112,8 @@ final class BreakScreen {
       {"henna", "It colours hands at a wedding"},
   };
 
-  /** Break: 5 sums (number keypad), 2 slide-the-letters words with hints, 2 memory numbers to type backwards, then continue.
-   *  solved[0] = questions already answered, solved[1] = which sums are difficult (one bit each); the caller keeps both,
-   *  so a break that closes and reopens carries on. No open-ended typing, so it can't be bypassed by mashing random letters. */
+  /** Break: 5 sums (number keypad), 2 slide-the-letters words with hints, 2 memory numbers to type back, then continue.
+   *  solved[0] = questions already answered; the caller keeps it, so a break that closes and reopens carries on. No open-ended typing, so it can't be bypassed by mashing random letters. */
   static View breakView(Context c, int[] solved, Consumer<Integer> done, Runnable home) {
     LinearLayout root = column(c);
     Random rnd = new Random();
@@ -1122,7 +1121,6 @@ final class BreakScreen {
     TextView title = Ui.text(c, "Time for a short break.", 32, Ui.NUM, Ui.TEXT);
     root.addView(title, Ui.lp(-1, -2, Ui.dp(c, 6)));
 
-    if (solved[0] == 0) solved[1] = hardSums(rnd);
     TextView kind = Ui.label(c, "Quick questions");
     root.addView(kind, Ui.lp(-1, -2, Ui.dp(c, 30)));
     TextView q = Ui.text(c, "", 44, Ui.NUM, Ui.TEXT);
@@ -1203,15 +1201,14 @@ final class BreakScreen {
       q.setText(wrong ? "Not that one." : "Ready?");
       q.setTextColor(wrong ? Ui.RED : Ui.TEXT);
       memo.setText(wrong ? "Here comes a new number.\nTry as many times as you like."
-          : "You will see " + DIGITS + " digits for " + SHOW_SECONDS + " seconds.\nThen type them backwards.");
+          : "You will see " + DIGITS + " digits for " + SHOW_SECONDS + " seconds.\nThen type them in the same order.");
       reveal.setText(wrong ? "Show a new number" : "Show the number");
       memo.setVisibility(View.VISIBLE); reveal.setVisibility(View.VISIBLE);
     };
     reveal.setOnClickListener(v -> {
-      String shownNumber = digits(rnd);
-      target[0] = new StringBuilder(shownNumber).reverse().toString();
+      target[0] = digits(rnd);
       for (View x : new View[]{q, memo, reveal, go, leave}) x.setVisibility(View.GONE);
-      number.setText(shownNumber);
+      number.setText(target[0]);
       number.setVisibility(View.VISIBLE); bar.setVisibility(View.VISIBLE); left.setVisibility(View.VISIBLE);
       bar.setScaleX(1);
       bar.animate().scaleX(0).setDuration(SHOW_SECONDS * 1000L).setInterpolator(new android.view.animation.LinearInterpolator()).start();
@@ -1222,8 +1219,8 @@ final class BreakScreen {
           if (s > 0) { left.setText(s + (s == 1 ? " second left" : " seconds left")); s--; root.postDelayed(this, 1000); return; }
           number.setVisibility(View.GONE); bar.setVisibility(View.GONE); left.setVisibility(View.GONE);
           number.setText("");
-          q.setText("Now backwards"); q.setTextColor(Ui.TEXT);
-          memo.setText("Start with the last digit.");
+          q.setText("Now type it"); q.setTextColor(Ui.TEXT);
+          memo.setText("Same order as you saw it.");
           for (View x : new View[]{q, memo, row, go, leave}) x.setVisibility(View.VISIBLE);
           ans.setText("");
           ans.requestFocus();
@@ -1234,7 +1231,7 @@ final class BreakScreen {
     Runnable next = () -> {
       if (solved[0] >= QUESTIONS) { q.setText("All done ✓"); q.setTextColor(Ui.GREEN); qn.setText(""); row.setVisibility(View.GONE); puzzle.setVisibility(View.GONE); memo.setVisibility(View.GONE); keys.hideSoftInputFromWindow(ans.getWindowToken(), 0); update.run(); return; }
       if (solved[0] < MATH_QUESTIONS) {
-        int[] m = (solved[1] >> solved[0] & 1) == 1 ? hardSum(rnd) : sum(rnd);
+        int[] m = sum(rnd);
         target[0] = String.valueOf(m[0] + m[1]);
         q.setText(m[0] + (m[1] < 0 ? " − " : " + ") + Math.abs(m[1]) + " = ?");
       } else if (solved[0] >= MATH_QUESTIONS + WORD_QUESTIONS) memory.accept(false);
@@ -1289,24 +1286,11 @@ final class BreakScreen {
     return new int[]{a, -(10 + rnd.nextInt(a - 19))};
   }
 
-  /** A 3-digit number and a 2-digit one, always with a carry or a borrow in the last digit (347 + 86, 412 − 78). */
-  static int[] hardSum(Random rnd) {
-    boolean plus = rnd.nextBoolean();
-    int a, b;
-    do { a = 100 + rnd.nextInt(800); b = 11 + rnd.nextInt(89); } while (plus ? a % 10 + b % 10 < 10 : a % 10 >= b % 10);
-    return new int[]{a, plus ? b : -b};
-  }
-  /** Which of the sums are difficult, one bit each. */
-  static int hardSums(Random rnd) {
-    int bits = 0;
-    while (Integer.bitCount(bits) < HARD_SUMS) bits |= 1 << rnd.nextInt(MATH_QUESTIONS);
-    return bits;
-  }
-  /** Digits to remember; never the same forwards and backwards. */
+  /** Digits to remember. */
   static String digits(Random rnd) {
     StringBuilder b = new StringBuilder();
     while (b.length() < DIGITS) b.append(rnd.nextInt(10));
-    return new StringBuilder(b).reverse().toString().contentEquals(b) ? digits(rnd) : b.toString();
+    return b.toString();
   }
 
   /** "B O _ _ _ _": the first `shown` letters, blanks for the rest. */

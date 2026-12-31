@@ -44,7 +44,7 @@ public final class Store {
   final ArrayList<Entry> history = new ArrayList<>();
   String challenge; Now challengeAt; int wrongTries;
   final ArrayList<String> words = new ArrayList<>();      // puzzle words still to come, shuffled; refilled when all are used
-  private String lastWord = "";
+  final ArrayList<String> recent = new ArrayList<>();     // the last words shown, newest last
   long lastSave;
 
   public Store(File file, byte[] key) {
@@ -115,11 +115,14 @@ public final class Store {
     if (words.isEmpty()) {
       words.addAll(all);
       Collections.shuffle(words, new SecureRandom());
-      if (words.get(0).equals(lastWord)) Collections.swap(words, 0, words.size() - 1);
+      recent.retainAll(all);
+      words.removeAll(recent); words.addAll(recent);   // the ones just seen go last
     }
-    lastWord = words.remove(0);
+    String word = words.remove(0);
+    recent.add(word);
+    while (recent.size() > Math.min(100, all.size() / 2)) recent.remove(0);
     save(n);
-    return lastWord;
+    return word;
   }
   public synchronized List<Entry> history() { return new ArrayList<>(history); }
   public synchronized Map<String, Long> daily() { return new TreeMap<>(daily); }
@@ -200,7 +203,8 @@ public final class Store {
     b.append("break=").append(breakMin).append("\nreset=").append(resetMin).append("\ncap=").append(capMin)
      .append("\nrun=").append(runMs).append("\ndue=").append(due).append("\nlast=").append(enc(lastWatch))
      .append("\nchallenge=").append(challenge == null ? "-" : challenge).append("\nchallengeAt=").append(enc(challengeAt))
-     .append("\nwrong=").append(wrongTries).append("\ndeck=").append(String.join(",", words)).append('\n');
+     .append("\nwrong=").append(wrongTries).append("\ndeck=").append(String.join(",", words))
+     .append("\nrecent=").append(String.join(",", recent)).append('\n');
     for (int i = 0; i < chunkAt.size(); i++) b.append("chunk=").append(enc(chunkAt.get(i))).append(';').append(chunkMs.get(i)).append('\n');
     for (Map.Entry<String, Long> d : daily.entrySet()) b.append("day=").append(d.getKey()).append(';').append(d.getValue()).append('\n');
     File tmp = new File(file.getPath() + ".tmp");
@@ -225,6 +229,7 @@ public final class Store {
           case "challengeAt": challengeAt = dec(v); break;
           case "wrong": wrongTries = Integer.parseInt(v); break;
           case "deck": if (!v.isEmpty()) words.addAll(Arrays.asList(v.split(","))); break;
+          case "recent": if (!v.isEmpty()) recent.addAll(Arrays.asList(v.split(","))); break;
           case "chunk": { String[] p = v.split(";"); chunkAt.add(dec(p[0])); chunkMs.add(Long.parseLong(p[1])); break; }
           case "day": { String[] p = v.split(";"); daily.put(p[0], Long.parseLong(p[1])); break; }
         }
